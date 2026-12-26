@@ -301,13 +301,18 @@ describe('Bảng thông minh nhận lệnh giọng nói từ Bảng trắng qua 
     expect(sliderVal('x')).toBe(0);
   });
 
-  it('trực quan hình học bằng lời nói: "cho hình tròn tâm O" và "cho tam giác ABC vuông tại A"', () => {
+  it('trực quan hình học bằng lời nói: "cho hình tròn tâm O", "cho tam giác ABC vuông tại A" và nối tiếp "D là trung điểm của AB"', () => {
     const c = parseRichestGeometry(['cho hình tròn tâm O']);
     expect(c?.scene).toBeTruthy();
     expect(c?.scene.circles?.length ?? 0).toBeGreaterThanOrEqual(1);
 
     const t = parseRichestGeometry(['cho tam giác ABC vuông tại A, kẻ đường cao AH']);
     expect(t?.scene).toBeTruthy();
+
+    const merged = parseRichestGeometry(['cho tam giác ABC vuông tại A, kẻ đường cao AH; D là trung điểm của AB']);
+    expect(merged?.scene).toBeTruthy();
+    expect(merged?.scene.pts.D).toBeTruthy();
+    expect(Object.keys(merged!.scene.pts).length).toBeGreaterThan(Object.keys(t!.scene.pts).length);
   });
 });
 

@@ -3527,6 +3527,56 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     'server-unavailable': 'Nhận giọng nói chưa dùng được lúc này. Thầy cô gõ câu hỏi vào ô Hỏi đáp nhé.',
     other: 'Chưa nhận được giọng nói. Chạm mic để thử lại.',
   };
+  // Dựng hình học từ lời nói (hỗ trợ cả vẽ hình mới lẫn nối tiếp từng bước vào hình đang có trên bảng, vd: "D là trung điểm của AB")
+  const tryVoiceGeometry = (text: string): boolean => {
+    const direct = parseRichestGeometry([text]);
+    if (direct) {
+      setActiveBlueprint(null);
+      insertGeoFigure(
+        direct.scene,
+        direct.scene.parts.length - 1,
+        direct.src,
+        { x: 440, y: 140 },
+        undefined,
+        { topLeft: true }
+      );
+      setFormulaInput('');
+      showRemoteVoiceNotice(`Đã dựng hình: ${direct.scene.title}`, 4000);
+      return true;
+    }
+
+    // Nếu câu nói là mệnh đề bổ sung ("D là trung điểm của AB", "nối D với E", "kẻ phân giác AD"...)
+    // → ghép nối tiếp vào hình học gần nhất đang có trên bảng và cập nhật ngay tại chỗ!
+    const latestGeo = [...strokesRef.current].reverse().find((s) => s.shape?.geo?.source);
+    if (latestGeo?.shape?.geo?.source) {
+      const prevScene = latestGeo.shape.geo.scene;
+      const combined = `${latestGeo.shape.geo.source}; ${text}`;
+      const merged = parseRichestGeometry([combined]);
+      if (merged) {
+        const addedSomething =
+          Object.keys(merged.scene.pts).length > Object.keys(prevScene.pts).length ||
+          merged.scene.edges.length > prevScene.edges.length ||
+          merged.scene.aux.length > prevScene.aux.length ||
+          merged.scene.parts.length > prevScene.parts.length ||
+          (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0);
+        if (addedSomething) {
+          setActiveBlueprint(null);
+          insertGeoFigure(
+            merged.scene,
+            merged.scene.parts.length - 1,
+            combined,
+            latestGeo.shape.geo.origin,
+            new Set([latestGeo.id])
+          );
+          setFormulaInput('');
+          showRemoteVoiceNotice(`Đã cập nhật hình: "${text}"`, 4000);
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   // Nói → dựng mô hình ngay lúc nói (đòn bẩy…): xem utils/voice/voiceBuild.ts. Lời không phải mô hình đi đường cũ: hỏi đáp hoặc Trực quan.
   const deliverUtterance = (text: string) => {
     stopVoice(`Đã nghe: "${text}"`, 2500);
@@ -3541,21 +3591,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     }
     // yêu cầu vẽ / mô phỏng: đóng thẻ hỏi đáp để thấy kết quả trên bảng
     setIsVoiceQaOpen(false);
-    const geoHit = parseRichestGeometry([text]);
-    if (geoHit) {
-      setActiveBlueprint(null);
-      insertGeoFigure(
-        geoHit.scene,
-        geoHit.scene.parts.length - 1,
-        geoHit.src,
-        { x: 440, y: 140 },
-        undefined,
-        { topLeft: true }
-      );
-      setFormulaInput('');
-      showRemoteVoiceNotice(`Đã dựng hình: ${geoHit.scene.title}`, 4000);
-      return;
-    }
+    if (tryVoiceGeometry(text)) return;
     setFormulaInput(text);
     setTimeout(() => void handleVisualize(text), 300);
   };
@@ -3649,21 +3685,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     },
     visualizeText: (text) => {
       setIsVoiceQaOpen(false);
-      const geoHit = parseRichestGeometry([text]);
-      if (geoHit) {
-        setActiveBlueprint(null);
-        insertGeoFigure(
-          geoHit.scene,
-          geoHit.scene.parts.length - 1,
-          geoHit.src,
-          { x: 440, y: 140 },
-          undefined,
-          { topLeft: true }
-        );
-        setFormulaInput('');
-        showRemoteVoiceNotice(`Đã dựng hình: ${geoHit.scene.title}`, 4000);
-        return;
-      }
+      if (tryVoiceGeometry(text)) return;
       setFormulaInput(text);
       showRemoteVoiceNotice(`Đang trực quan: "${text}"`, 3500);
       void handleVisualize(text);
