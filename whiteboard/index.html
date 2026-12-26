@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bảng trắng Javis</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #ffffff;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #board {
+      cursor: crosshair;
+      z-index: 1;
+    }
+
+    #board.eraser {
+      cursor: cell;
+    }
+
+    #board.region {
+      cursor: crosshair;
+    }
+
+    #board.grabbing {
+      cursor: grabbing;
+    }
+
+    #overlay {
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .toolbar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px 6px 6px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #e5e7eb;
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: #e5e7eb;
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #374151;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .tool-btn:hover {
+      background: #f3f4f6;
+    }
+
+    .tool-btn.active {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .tool-btn.danger {
+      color: #b91c1c;
+    }
+
+    .tool-btn.danger:hover {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d1d5db;
+      margin-left: 2px;
+      transition: background-color 0.2s, box-shadow 0.2s;
+      flex-shrink: 0;
+    }
+
+    .sync-dot.online {
+      background: #10b981;
+    }
+
+    .sync-dot.gesture {
+      background: #0284c7;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.25);
+    }
+
+    .tool-btn.voice {
+      color: #0f766e;
+    }
+
+    .tool-btn.voice:hover {
+      background: #f0fdfa;
+      color: #115e59;
+    }
+
+    .tool-btn.voice.connecting {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .tool-btn.voice.listening {
+      background: #dc2626;
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18);
+      animation: voicePulse 1.6s ease-in-out infinite;
+    }
+
+    .tool-btn.voice.fallback {
+      background: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.18);
+    }
+
+    @keyframes voicePulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0.08); }
+    }
+
+    .voice-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: min(680px, calc(100vw - 32px));
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.10);
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 12;
+      backdrop-filter: blur(8px);
+    }
+
+    .voice-toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .voice-toast .v-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .voice-toast.listening .v-dot { background: #dc2626; }
+    .voice-toast.fallback .v-dot { background: #0284c7; }
+    .voice-toast.connecting .v-dot { background: #d97706; }
+    .voice-toast.success .v-dot { background: #10b981; }
+    .voice-toast.error .v-dot { background: #b91c1c; }
+    .voice-toast.error { border-color: #fecaca; background: rgba(254, 242, 242, 0.96); color: #991b1b; }
+    .voice-toast.success { border-color: #a7f3d0; background: rgba(236, 253, 245, 0.96); color: #065f46; }
+
+    .voice-toast .v-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="board"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <div id="voiceToast" class="voice-toast" role="status" aria-live="polite" aria-atomic="true">
+    <span class="v-dot" aria-hidden="true"></span>
+    <span id="voiceToastText" class="v-text"></span>
+  </div>
+
+  <div class="toolbar" role="toolbar" aria-label="Công cụ bảng trắng">
+    <button id="btnPen" class="tool-btn active" type="button" aria-pressed="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+      </svg>
+      Bút
+    </button>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <button id="btnEraserSmall" class="tool-btn" type="button" aria-pressed="false">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="5"></circle>
+      </svg>
+      Tẩy nhỏ
+    </button>
+
+    <button id="btnEraserLarge" class="tool-btn" type="button" aria-pressed="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+      </svg>
+      Tẩy to
+    </button>
+
+    <button id="btnEraseRegion" class="tool-btn" type="button" aria-pressed="false">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+      </svg>
+      Xóa vùng
+    </button>
+
+    <button id="btnClearAll" class="tool-btn danger" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6h18"></path>
+        <path d="M8 6V4h8v2"></path>
+        <path d="M19 6l-1 14H6L5 6"></path>
+      </svg>
+      Xóa hết
+    </button>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <button id="btnVoice" class="tool-btn voice" type="button" aria-pressed="false" title="Điều khiển bảng thông minh bằng giọng nói (Alt+M)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        <line x1="12" y1="19" x2="12" y2="22"></line>
+      </svg>
+      <span id="btnVoiceLabel">Giọng nói</span>
+    </button>
+
+    <span id="syncDot" class="sync-dot" title="Đang kết nối Javis..."></span>
+  </div>
+
+  <script>
+    // Địa chỉ máy chủ Javis AI Engine (IP LAN máy bạn: 192.168.1.15:8000 / localhost:8000).
+    // Hỗ trợ đầy đủ:
+    //  1) Đồng bộ nét viết & 4 chế độ xóa sang Javis (WS /ws/whiteboard-sync)
+    //  2) Khoanh tròn công thức/chữ tiếng Việt -> Javis tự mở mô hình STEM (M1-M7)
+    //  3) Tự nhận diện cục bộ Cuộn dây (COIL), Lõi sắt (IRON_CORE), Mạch điện (BATTERY/BULB/SWITCH/RESISTOR/WIRE)
+    //     + Kéo Lõi sắt trực tiếp (hoặc 3 ngón tay / Shift+Kéo tạo lõi sắt ảo) ở 60fps với Magnetic Axis Snap
+    //     + Chạm nhẹ vào Công tắc để đóng/ngắt mạch điện + Gạch zíc-zắc để xóa nhanh + Giữ 4 ngón / Esc xóa hết.
+    const DEFAULT_JAVIS_HOST = '192.168.1.15:8000';
+
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const octx = overlay.getContext('2d');
+
+    const btnPen = document.getElementById('btnPen');
+    const btnEraserSmall = document.getElementById('btnEraserSmall');
+    const btnEraserLarge = document.getElementById('btnEraserLarge');
+    const btnEraseRegion = document.getElementById('btnEraseRegion');
+    const btnClearAll = document.getElementById('btnClearAll');
+    const btnVoice = document.getElementById('btnVoice');
+    const btnVoiceLabel = document.getElementById('btnVoiceLabel');
+    const voiceToast = document.getElementById('voiceToast');
+    const voiceToastText = document.getElementById('voiceToastText');
+    const syncDot = document.getElementById('syncDot');
+
+    const PEN_COLOR = '#111827';
+    const PEN_WIDTH = 3;
+    const ERASER_SMALL_WIDTH = 14;
+    const ERASER_LARGE_WIDTH = 52;
+    const RECOGNITION_DEBOUNCE_MS = 350;
+    const SWITCH_TAP_MAX_MS = 200;
+    const SWITCH_TAP_MAX_DIST = 0.018;
+    const FOUR_FINGER_HOLD_MS = 1500;
+    const EMA_ALPHA = 0.25;
+
+    // 'pen' | 'eraser_small' | 'eraser_large' | 'erase_region'
+    let tool = 'pen';
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    // Vector stroke & entity store (normalized 0..1) so moving an IRON_CORE or glowing recognized shapes stays crisp!
+    let strokes = []; // { id, points: [{x,y,t,p}], createdAt, entityId? }
+    let entities = []; // PhysicalEntity[]
+    let glows = []; // { strokeIds: Set, startedAt, durationMs }
+
+    let activeStroke = null;
+    let activePointerId = null;
+    let regionStart = null;
+    let regionCurrent = null;
+    let hoverCursor = null;
+    let recognitionTimer = null;
+    let fourFingerTimer = null;
+    let switchTapCandidate = null;
+    const activePointers = new Map();
+
+    // --- Hybrid Magnet Interaction Controller (Mechanism A + Mechanism B) ---
+    const dragState = {
+      mode: 'NONE', // 'NONE' | 'ENTITY_DRAG' | 'VIRTUAL_DRAG'
+      entityId: '',
+      grabOffset: { x: 0, y: 0 },
+      coreSize: { w: 0.14, h: 0.055 },
+      rawTarget: { x: 0.5, y: 0.5 },
+      current: { x: 0.5, y: 0.5 },
+      prev: { x: 0.5, y: 0.5 },
+      vel: { vx: 0, vy: 0 },
+      prevInsert: 0,
+      currInsert: 0,
+      smoothFlux: 0,
+      targetCoilId: undefined,
+      lastTime: 0,
+    };
+
+    // --- Real-time sync client ---
+    function buildSyncUrls() {
+      const params = new URLSearchParams(window.location.search);
+      const custom = (params.get('server') || '').trim();
+      const channel = encodeURIComponent((params.get('channel') || 'default').trim() || 'default');
+      if (custom) {
+        const wsCustom = custom.replace(/^http/i, 'ws').replace(/\/+$/, '');
+        const url = wsCustom.includes('/ws/whiteboard-sync')
+          ? `${wsCustom}${wsCustom.includes('?') ? '&' : '?'}role=writer&channel=${channel}`
+          : `${wsCustom}/ws/whiteboard-sync?role=writer&channel=${channel}`;
+        return [url];
+      }
+      const hostParam = (params.get('host') || '').trim();
+      if (hostParam) {
+        return [`ws://${hostParam}/ws/whiteboard-sync?role=writer&channel=${channel}`];
+      }
+      const urls = [];
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:') {
+        urls.push(`ws://127.0.0.1:8000/ws/whiteboard-sync?role=writer&channel=${channel}`);
+      }
+      urls.push(`ws://${DEFAULT_JAVIS_HOST}/ws/whiteboard-sync?role=writer&channel=${channel}`);
+      return urls;
+    }
+
+    const syncUrls = buildSyncUrls();
+    let syncUrlIdx = 0;
+    let connectedSyncUrl = '';
+    let ws = null;
+    const pendingQueue = [];
+
+    function buildVoiceLiveUrls() {
+      const params = new URLSearchParams(window.location.search);
+      const channel = encodeURIComponent((params.get('channel') || 'default').trim() || 'default');
+      const tts = params.get('tts') === '1' ? '1' : '0';
+      const ordered = connectedSyncUrl
+        ? [connectedSyncUrl, ...syncUrls.filter((u) => u !== connectedSyncUrl)]
+        : syncUrls.slice();
+      return ordered.map((syncUrl) => {
+        const base = syncUrl.replace(/\/ws\/whiteboard-sync.*$/i, '');
+        return `${base}/ws/voice-live?channel=${channel}&source=whiteboard&tts=${tts}`;
+      });
+    }
+
+    function setSyncUI(online, label) {
+      syncDot.classList.toggle('online', online);
+      syncDot.title = label;
+    }
+
+    function sendSync(payload) {
+      const text = JSON.stringify(payload);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(text);
+      } else if (payload.type !== 'PHYSICS_INTERACTION_STREAM') {
+        pendingQueue.push(text);
+        if (pendingQueue.length > 600) pendingQueue.shift();
+      }
+    }
+
+    function connectSync() {
+      const url = syncUrls[syncUrlIdx % syncUrls.length];
+      setSyncUI(false, `Đang kết nối Javis (${url})...`);
+      try {
+        ws = new WebSocket(url);
+      } catch {
+        syncUrlIdx++;
+        setTimeout(connectSync, 2000);
+        return;
+      }
+
+      ws.onopen = () => {
+        connectedSyncUrl = url;
+        setSyncUI(true, 'Đã kết nối trực tiếp tới Javis');
+        while (pendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+          ws.send(pendingQueue.shift());
+        }
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data || ''));
+          if (msg.type === 'gesture_ack') {
+            // Javis đã nhận cử chỉ khoanh tròn: giữ nguyên toàn bộ nét trên Bảng trắng (như bảng thật),
+            // chỉ hủy bộ phân loại hình cục bộ trên nét khoanh và nháy chấm xanh dương báo hiệu.
+            if (recognitionTimer) {
+              clearTimeout(recognitionTimer);
+              recognitionTimer = null;
+            }
+            syncDot.classList.add('gesture');
+            setTimeout(() => syncDot.classList.remove('gesture'), 650);
+          } else if (msg.type === 'VOICE_STATUS' && msg.message) {
+            const kind = msg.status === 'command_sent' ? 'success' : (msg.status === 'reconnecting' ? 'connecting' : 'listening');
+            showVoiceToast(msg.message, kind, msg.status === 'command_sent' ? 4500 : 0);
+          } else if (msg.type === 'VOICE_TRANSCRIPT' && msg.speaker === 'user' && msg.text) {
+            showVoiceToast(`Đang nghe: "${msg.text}"`, voiceState.mode === 'fallback' ? 'fallback' : 'listening', msg.isFinal ? 3500 : 0);
+          }
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        setSyncUI(false, 'Mất kết nối Javis — đang tự nối lại...');
+        syncUrlIdx++;
+        setTimeout(connectSync, 2000);
+      };
+
+      ws.onerror = () => {
+        try { ws.close(); } catch {}
+      };
+    }
+
+    connectSync();
+
+    // --- Geometry & Local Shape Classifier (COIL, IRON_CORE, BATTERY, BULB, SWITCH, RESISTOR, WIRE) ---
+    const CIRCUIT_TYPES = new Set(['BATTERY', 'BULB', 'SWITCH', 'RESISTOR', 'WIRE']);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const dist2 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+    const toIso = (p, asp) => ({ x: p.x * asp, y: p.y });
+
+    function pathLen(pts) {
+      let l = 0;
+      for (let i = 1; i < pts.length; i++) l += dist2(pts[i - 1], pts[i]);
+      return l;
+    }
+
+    function computeBounds(pts) {
+      if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      return { x: minX, y: minY, w: Math.max(0, maxX - minX), h: Math.max(0, maxY - minY) };
+    }
+
+    function boundsOfStrokes(list) {
+      const all = [];
+      for (const s of list) for (const p of s.points) all.push(p);
+      return computeBounds(all);
+    }
+
+    function boundsCenter(b) { return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
+    function boundsOverlap(a, b, pad = 0) {
+      return !(a.x + a.w + pad < b.x || a.x - pad > b.x + b.w || a.y + a.h + pad < b.y || a.y - pad > b.y + b.h);
+    }
+    function pointNearBounds(p, b, pad) {
+      return p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
+    }
+    function pointToBoundsDist(p, b, asp) {
+      const cx = clamp(p.x, b.x, b.x + b.w);
+      const cy = clamp(p.y, b.y, b.y + b.h);
+      return Math.hypot((p.x - cx) * asp, p.y - cy);
+    }
+
+    function resample(pts, n) {
+      if (pts.length <= 1 || n <= 1) return pts.slice();
+      const total = pathLen(pts);
+      if (total < 1e-6) return Array.from({ length: n }, () => ({ ...pts[0] }));
+      const step = total / (n - 1);
+      const out = [{ ...pts[0] }];
+      let acc = 0, prev = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const curr = pts[i];
+        let seg = dist2(prev, curr);
+        while (acc + seg >= step && out.length < n) {
+          const t = (step - acc) / Math.max(seg, 1e-9);
+          const np = { x: prev.x + t * (curr.x - prev.x), y: prev.y + t * (curr.y - prev.y) };
+          out.push(np);
+          prev = np;
+          seg = dist2(prev, curr);
+          acc = 0;
+        }
+        acc += seg;
+        prev = curr;
+      }
+      while (out.length < n) out.push({ ...pts[pts.length - 1] });
+      return out;
+    }
+
+    function perpDist(p, a, b) {
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-12) return dist2(p, a);
+      const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1);
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    }
+
+    function rdpSimplify(pts, eps) {
+      if (pts.length <= 2) return pts.slice();
+      let maxD = -1, idx = 0;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d = perpDist(pts[i], pts[0], pts[pts.length - 1]);
+        if (d > maxD) { maxD = d; idx = i; }
+      }
+      if (maxD > eps) {
+        return rdpSimplify(pts.slice(0, idx + 1), eps).slice(0, -1).concat(rdpSimplify(pts.slice(idx), eps));
+      }
+      return [pts[0], pts[pts.length - 1]];
+    }
+
+    function segsIntersect(a1, a2, b1, b2) {
+      const ccw = (p1, p2, p3) => (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      return ccw(a1, b1, b2) !== ccw(a2, b1, b2) && ccw(a1, a2, b1) !== ccw(a1, a2, b2);
+    }
+
+    function countSelfIntersections(pts) {
+      let c = 0;
+      for (let i = 0; i < pts.length - 3; i++) {
+        for (let j = i + 2; j < pts.length - 1; j++) {
+          if (i === 0 && j === pts.length - 2) continue;
+          if (segsIntersect(pts[i], pts[i + 1], pts[j], pts[j + 1])) c++;
+        }
+      }
+      return c;
+    }
+
+    function isStraight(pts) {
+      const pl = pathLen(pts);
+      if (pts.length < 2 || pl < 0.012) return { ok: false, dir: { x: 1, y: 0 }, len: pl };
+      const chord = dist2(pts[0], pts[pts.length - 1]);
+      const dir = chord > 1e-6 ? { x: (pts[pts.length - 1].x - pts[0].x) / chord, y: (pts[pts.length - 1].y - pts[0].y) / chord } : { x: 1, y: 0 };
+      return { ok: chord / Math.max(pl, 1e-6) >= 0.82 && chord >= 0.015, dir, len: chord };
+    }
+
+    function isCircle(pts) {
+      if (pts.length < 10) return { ok: false, center: { x: 0, y: 0 }, radius: 0 };
+      const b = computeBounds(pts);
+      const diag = Math.hypot(b.w, b.h);
+      if (diag < 0.04 || diag > 0.55) return { ok: false, center: { x: 0, y: 0 }, radius: 0 };
+      const ar = b.w / Math.max(b.h, 1e-6);
+      if (ar < 0.55 || ar > 1.85) return { ok: false, center: { x: 0, y: 0 }, radius: 0 };
+      if (dist2(pts[0], pts[pts.length - 1]) / diag > 0.38) return { ok: false, center: { x: 0, y: 0 }, radius: 0 };
+      const sp = resample(pts, 36);
+      let cx = 0, cy = 0;
+      for (const p of sp) { cx += p.x; cy += p.y; }
+      cx /= sp.length; cy /= sp.length;
+      const rs = sp.map((p) => Math.hypot(p.x - cx, p.y - cy));
+      const meanR = rs.reduce((a, r) => a + r, 0) / rs.length;
+      if (meanR < 0.018) return { ok: false, center: { x: cx, y: cy }, radius: meanR };
+      const relStd = Math.sqrt(rs.reduce((a, r) => a + (r - meanR) ** 2, 0) / rs.length) / meanR;
+      const lenRatio = pathLen(sp) / Math.max(2 * Math.PI * meanR, 1e-6);
+      return { ok: relStd < 0.28 && lenRatio >= 0.72 && lenRatio <= 1.48, center: { x: cx, y: cy }, radius: meanR };
+    }
+
+    function isRect(pts, relaxed = false) {
+      if (pts.length < 8) return { ok: false, boundsIso: { x: 0, y: 0, w: 0, h: 0 } };
+      const b = computeBounds(pts);
+      const diag = Math.hypot(b.w, b.h);
+      if (diag < 0.055 || b.w < 0.025 || b.h < 0.02) return { ok: false, boundsIso: b };
+      if (dist2(pts[0], pts[pts.length - 1]) / diag > (relaxed ? 0.48 : 0.35)) return { ok: false, boundsIso: b };
+      const sp = resample(pts, 44);
+      const simp = rdpSimplify(sp, diag * 0.045);
+      const margin = Math.max(0.014, Math.min(b.w, b.h) * (relaxed ? 0.26 : 0.18), diag * 0.14);
+      let near = 0;
+      for (const p of sp) {
+        if (Math.min(Math.abs(p.x - b.x), Math.abs(p.x - (b.x + b.w)), Math.abs(p.y - b.y), Math.abs(p.y - (b.y + b.h))) <= margin) near++;
+      }
+      const adh = near / sp.length;
+      const perimRatio = pathLen(sp) / Math.max(2 * (b.w + b.h), 1e-6);
+      const circ = isCircle(pts);
+      const ar = Math.max(b.w, b.h) / Math.max(Math.min(b.w, b.h), 1e-6);
+      const notPureCircle = !circ.ok || ar >= 1.32 || (simp.length >= 4 && simp.length <= 6 && adh >= 0.80);
+      return { ok: notPureCircle && adh >= (relaxed ? 0.68 : 0.72) && perimRatio >= 0.70 && perimRatio <= 1.45 && simp.length >= 4 && simp.length <= 10, boundsIso: b };
+    }
+
+    /** Nhận diện hình chữ nhật vẽ tay từ 1 đến 4 nét rời (vd: 1 nét dọc + 1 nét chữ U, hoặc 4 cạnh riêng). */
+    function isMultiStrokeRect(grp, asp, relaxed = false) {
+      if (!grp.length || grp.length > 4) return null;
+      if (grp.length === 1) {
+        const r = isRect(grp[0].points.map((p) => toIso(p, asp)), relaxed);
+        if (!r.ok) return null;
+        return { boundsIso: r.boundsIso, boundsNorm: computeBounds(grp[0].points), ids: [grp[0].id] };
+      }
+      const isoStrokes = grp.map((s) => s.points.map((p) => toIso(p, asp)));
+      const allIso = [];
+      let totalLen = 0;
+      for (const iso of isoStrokes) {
+        totalLen += pathLen(iso);
+        const sp = resample(iso, 24);
+        for (const p of sp) allIso.push(p);
+      }
+      if (allIso.length < 12) return null;
+      const b = computeBounds(allIso);
+      const diag = Math.hypot(b.w, b.h);
+      if (diag < 0.075 || b.w < 0.045 || b.h < 0.028) return null;
+      const ar = Math.max(b.w, b.h) / Math.max(Math.min(b.w, b.h), 1e-6);
+      if (ar > 6.0) return null;
+      const perim = 2 * (b.w + b.h);
+      const perimRatio = totalLen / Math.max(perim, 1e-6);
+      if (perimRatio < 0.70 || perimRatio > 1.75) return null;
+
+      // Ngưỡng biên đủ rộng để chịu nét vẽ tay hơi dư góc (như nét dọc thò nhẹ qua góc dưới trái)
+      const margin = Math.max(0.02, Math.min(b.w, b.h) * (relaxed ? 0.28 : 0.22));
+      let near = 0;
+      let lMin = Infinity, lMax = -Infinity;
+      let rMin = Infinity, rMax = -Infinity;
+      let tMin = Infinity, tMax = -Infinity;
+      let bMin = Infinity, bMax = -Infinity;
+
+      for (const p of allIso) {
+        const dL = Math.abs(p.x - b.x);
+        const dR = Math.abs(p.x - (b.x + b.w));
+        const dT = Math.abs(p.y - b.y);
+        const dB = Math.abs(p.y - (b.y + b.h));
+        if (Math.min(dL, dR, dT, dB) <= margin) near++;
+        if (dL <= margin) { if (p.y < lMin) lMin = p.y; if (p.y > lMax) lMax = p.y; }
+        if (dR <= margin) { if (p.y < rMin) rMin = p.y; if (p.y > rMax) rMax = p.y; }
+        if (dT <= margin) { if (p.x < tMin) tMin = p.x; if (p.x > tMax) tMax = p.x; }
+        if (dB <= margin) { if (p.x < bMin) bMin = p.x; if (p.x > bMax) bMax = p.x; }
+      }
+
+      const adh = near / allIso.length;
+      const leftCov = lMax > lMin ? (lMax - lMin) / Math.max(b.h, 1e-6) : 0;
+      const rightCov = rMax > rMin ? (rMax - rMin) / Math.max(b.h, 1e-6) : 0;
+      const topCov = tMax > tMin ? (tMax - tMin) / Math.max(b.w, 1e-6) : 0;
+      const botCov = bMax > bMin ? (bMax - bMin) / Math.max(b.w, 1e-6) : 0;
+      const minCov = Math.min(leftCov, rightCov, topCov, botCov);
+
+      if (adh < (relaxed ? 0.74 : 0.80) || minCov < 0.50) return null;
+      return { boundsIso: b, boundsNorm: boundsOfStrokes(grp), ids: grp.map((s) => s.id) };
+    }
+
+    /** Kiểm tra ngữ cảnh: hình chữ nhật nằm cạnh / cùng trục với một Cuộn dây (COIL) đã vẽ trên bảng → hiểu là Lõi sắt / Thanh nam châm. */
+    function findCoilContext(rectNorm) {
+      const coils = entities.filter((e) => e.type === 'COIL');
+      if (!coils.length) return null;
+      const rc = boundsCenter(rectNorm);
+      let best = null, bestDist = Infinity;
+      for (const coil of coils) {
+        const cc = coil.center;
+        const horiz = coil.properties.orientation !== 'vertical';
+        const perpDist = horiz ? Math.abs(rc.y - cc.y) : Math.abs(rc.x - cc.x);
+        const axialDist = horiz ? Math.abs(rc.x - cc.x) : Math.abs(rc.y - cc.y);
+        const perpLimit = horiz ? Math.max(coil.bounds.h, rectNorm.h) * 1.25 : Math.max(coil.bounds.w, rectNorm.w) * 1.25;
+        const axialLimit = horiz ? Math.max(0.82, (coil.bounds.w + rectNorm.w) * 2.4) : Math.max(0.82, (coil.bounds.h + rectNorm.h) * 2.4);
+        if (perpDist <= perpLimit && axialDist <= axialLimit) {
+          const d = Math.hypot(rc.x - cc.x, rc.y - cc.y);
+          if (d < bestDist) { bestDist = d; best = coil; }
+        }
+      }
+      return best;
+    }
+
+    function makeEid(type) {
+      return `${type.toLowerCase()}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function detectScribbleErase(stroke, asp) {
+      if (stroke.points.length < 14 || (strokes.length <= 1 && entities.length === 0)) return null;
+      const iso = stroke.points.map((p) => toIso(p, asp));
+      const bIso = computeBounds(iso);
+      const diag = Math.hypot(bIso.w, bIso.h);
+      if (diag < 0.035 || pathLen(iso) / diag < 2.8) return null;
+      const simp = rdpSimplify(resample(iso, 48), diag * 0.04);
+      let rev = 0;
+      for (let i = 1; i < simp.length - 1; i++) {
+        const v1 = { x: simp[i].x - simp[i - 1].x, y: simp[i].y - simp[i - 1].y };
+        const v2 = { x: simp[i + 1].x - simp[i].x, y: simp[i + 1].y - simp[i].y };
+        const m1 = Math.hypot(v1.x, v1.y), m2 = Math.hypot(v2.x, v2.y);
+        if (m1 < 0.008 || m2 < 0.008) continue;
+        if ((v1.x * v2.x + v1.y * v2.y) / (m1 * m2) < -0.25) rev++;
+      }
+      if (rev < 4) return null;
+      const sb = computeBounds(stroke.points);
+      const hitEnts = new Set();
+      const hitStrokes = new Set();
+      for (const e of entities) if (boundsOverlap(sb, e.bounds, 0.015)) hitEnts.add(e.id);
+      for (const s of strokes) {
+        if (s.id === stroke.id) continue;
+        if (boundsOverlap(sb, computeBounds(s.points), 0.015)) {
+          hitStrokes.add(s.id);
+          if (s.entityId) hitEnts.add(s.entityId);
+        }
+      }
+      for (const s of strokes) if (s.entityId && hitEnts.has(s.entityId)) hitStrokes.add(s.id);
+      if (hitStrokes.size === 0 && hitEnts.size === 0) return null;
+      return { strokeIds: hitStrokes, entityIds: Array.from(hitEnts) };
+    }
+
+    function tryBulb(grp, asp) {
+      if (grp.length < 3 || grp.length > 6) return null;
+      let ci = -1, cInfo = null;
+      for (let i = 0; i < grp.length; i++) {
+        const c = isCircle(grp[i].points.map((p) => toIso(p, asp)));
+        if (c.ok && (!cInfo || c.radius > cInfo.radius)) { ci = i; cInfo = c; }
+      }
+      if (ci === -1) return null;
+      const segs = [];
+      for (let i = 0; i < grp.length; i++) {
+        if (i === ci) continue;
+        const iso = grp[i].points.map((p) => toIso(p, asp));
+        const sg = isStraight(iso);
+        if (!sg.ok) continue;
+        const mid = { x: (iso[0].x + iso[iso.length - 1].x) / 2, y: (iso[0].y + iso[iso.length - 1].y) / 2 };
+        if (dist2(mid, cInfo.center) <= cInfo.radius * 0.72 && sg.len >= cInfo.radius * 0.65 && sg.len <= cInfo.radius * 2.8) {
+          segs.push({ dir: sg.dir, p0: iso[0], p1: iso[iso.length - 1] });
+        }
+      }
+      if (segs.length < 2) return null;
+      let cross = false;
+      for (let i = 0; i < segs.length && !cross; i++) {
+        for (let j = i + 1; j < segs.length; j++) {
+          const dot = Math.abs(segs[i].dir.x * segs[j].dir.x + segs[i].dir.y * segs[j].dir.y);
+          if (dot < 0.82 && (segsIntersect(segs[i].p0, segs[i].p1, segs[j].p0, segs[j].p1) || dot < 0.55)) { cross = true; break; }
+        }
+      }
+      if (!cross) return null;
+      const b = boundsOfStrokes(grp);
+      return {
+        entity: { id: makeEid('BULB'), type: 'BULB', bounds: b, center: boundsCenter(b), properties: { resistance: 6, label: 'Đèn (6Ω)' } },
+        ids: grp.map((s) => s.id), conf: 0.93,
+      };
+    }
+
+    function tryIronCore(grp, asp) {
+      if (!grp.length || grp.length > 10) return null;
+      // Chỉ nhận diện Lõi sắt khi trên bảng có ngữ cảnh Cuộn dây (COIL) để không bao giờ nhận nhầm hình tròn/hình học
+      // (Nếu giáo viên vẽ lõi sắt trước rồi vẽ cuộn dây sau, `reclassifyContextualIronCores` sẽ tự nâng cấp ngay!)
+      const hasCoil = entities.some((e) => e.type === 'COIL');
+      if (!hasCoil) return null;
+
+      // 1) Ngữ cảnh Nam châm điện: đã có COIL trên bảng → hình chữ nhật 1..4 nét nằm cạnh/cùng trục cuộn dây
+      //    được hiểu ngay là Lõi sắt (không cần gạch chéo hay viết chữ "Fe"!).
+      if (hasCoil) {
+        const directRect = grp.length <= 4 ? isMultiStrokeRect(grp, asp, true) : null;
+        if (directRect) {
+          const nearCoil = findCoilContext(directRect.boundsNorm);
+          if (nearCoil) {
+            const orient = nearCoil.properties.orientation || (directRect.boundsNorm.w >= directRect.boundsNorm.h ? 'horizontal' : 'vertical');
+            return {
+              entity: {
+                id: makeEid('IRON_CORE'),
+                type: 'IRON_CORE',
+                bounds: directRect.boundsNorm,
+                center: boundsCenter(directRect.boundsNorm),
+                properties: { label: 'Fe', orientation: orient, contextMatched: true },
+              },
+              ids: directRect.ids,
+              conf: 0.91,
+            };
+          }
+        }
+      }
+
+      // 2) Đứng độc lập (chưa vẽ cuộn dây) hoặc có gạch chéo / nhãn "Fe" bên trong: chấp nhận khung 1..4 nét + nét gạch/nhãn
+      if (grp.length < 2) return null;
+      let bestFrame = null;
+      for (let i = 0; i < grp.length; i++) {
+        const r = isRect(grp[i].points.map((p) => toIso(p, asp)), hasCoil);
+        if (r.ok && (!bestFrame || r.boundsIso.w * r.boundsIso.h > bestFrame.boundsIso.w * bestFrame.boundsIso.h)) {
+          bestFrame = { boundsIso: r.boundsIso, boundsNorm: computeBounds(grp[i].points), frameIds: new Set([grp[i].id]) };
+        }
+      }
+      // Nếu không có khung 1 nét, thử khung 2..4 nét đầu tiên (nét còn lại là gạch chéo / chữ Fe, N, S)
+      if (!bestFrame) {
+        for (let k = Math.min(4, grp.length - 1); k >= 2 && !bestFrame; k--) {
+          const mr = isMultiStrokeRect(grp.slice(0, k), asp, hasCoil);
+          if (mr) bestFrame = { boundsIso: mr.boundsIso, boundsNorm: mr.boundsNorm, frameIds: new Set(mr.ids) };
+        }
+      }
+      if (!bestFrame) return null;
+
+      let hatch = 0, nearText = 0;
+      for (let i = 0; i < grp.length; i++) {
+        if (bestFrame.frameIds.has(grp[i].id)) continue;
+        const c = boundsCenter(computeBounds(grp[i].points));
+        const sg = isStraight(grp[i].points.map((p) => toIso(p, asp)));
+        if (pointNearBounds(c, bestFrame.boundsNorm, 0.015) && sg.ok) {
+          const ang = Math.abs(Math.atan2(sg.dir.y, sg.dir.x));
+          if ((ang > 0.25 && ang < 1.32) || (ang > 1.82 && ang < 2.89) || sg.len >= Math.min(bestFrame.boundsIso.w, bestFrame.boundsIso.h) * 0.45) hatch++;
+        }
+        if (pointNearBounds(c, bestFrame.boundsNorm, 0.055)) nearText++;
+      }
+      const nearCoil = hasCoil ? findCoilContext(bestFrame.boundsNorm) : null;
+      if (!nearCoil && hatch < 1 && nearText < 2) return null;
+      const orient = nearCoil?.properties?.orientation || (bestFrame.boundsNorm.w >= bestFrame.boundsNorm.h ? 'horizontal' : 'vertical');
+      return {
+        entity: {
+          id: makeEid('IRON_CORE'),
+          type: 'IRON_CORE',
+          bounds: bestFrame.boundsNorm,
+          center: boundsCenter(bestFrame.boundsNorm),
+          properties: { label: 'Fe', orientation: orient },
+        },
+        ids: grp.map((s) => s.id),
+        conf: hatch >= 1 ? 0.92 : (nearCoil ? 0.90 : 0.85),
+      };
+    }
+
+    function tryCoil(s, asp) {
+      if (s.points.length < 18) return null;
+      const iso = s.points.map((p) => toIso(p, asp));
+      const bIso = computeBounds(iso);
+      const diag = Math.hypot(bIso.w, bIso.h);
+      if (diag < 0.08 || pathLen(iso) / diag < 2.4) return null;
+      const horiz = bIso.w >= bIso.h;
+      const sp = resample(iso, 90);
+      let priRev = 0, secRev = 0, lp = 0, ls = 0, fwd = 0, bwd = 0;
+      const mainDir = (horiz ? sp[sp.length - 1].x - sp[0].x : sp[sp.length - 1].y - sp[0].y) >= 0 ? 1 : -1;
+      const th = diag * 0.0054;
+      for (let i = 1; i < sp.length; i++) {
+        const dp = horiz ? sp[i].x - sp[i - 1].x : sp[i].y - sp[i - 1].y;
+        const ds = horiz ? sp[i].y - sp[i - 1].y : sp[i].x - sp[i - 1].x;
+        if (dp * mainDir >= 0) fwd += Math.abs(dp); else bwd += Math.abs(dp);
+        if (Math.abs(dp) > th) { const sg = dp > 0 ? 1 : -1; if (lp && sg !== lp) priRev++; lp = sg; }
+        if (Math.abs(ds) > th) { const sg = ds > 0 ? 1 : -1; if (ls && sg !== ls) secRev++; ls = sg; }
+      }
+      const backtrack = (fwd + bwd) > 1e-6 ? bwd / (fwd + bwd) : 0;
+      const selfInt = countSelfIntersections(resample(iso, 56));
+      if (!(selfInt >= 2 && secRev >= 4) && !(priRev >= 5 && secRev >= 5 && backtrack >= 0.16)) return null;
+      const b = computeBounds(s.points);
+      const turns = clamp(Math.round(Math.max(selfInt + 1, secRev / 2)), 4, 9);
+      return {
+        entity: { id: makeEid('COIL'), type: 'COIL', bounds: b, center: boundsCenter(b), properties: { turns, orientation: horiz ? 'horizontal' : 'vertical' } },
+        ids: [s.id], conf: selfInt >= 2 ? 0.94 : 0.86,
+      };
+    }
+
+    function tryResistor(s, asp) {
+      if (s.points.length < 12) return null;
+      const iso = s.points.map((p) => toIso(p, asp));
+      const bIso = computeBounds(iso);
+      const major = Math.max(bIso.w, bIso.h), minor = Math.min(bIso.w, bIso.h), diag = Math.hypot(bIso.w, bIso.h);
+      if (major < 0.06 || minor < 0.012 || major / Math.max(minor, 1e-6) < 1.2) return null;
+      if (countSelfIntersections(resample(iso, 48)) >= 2) return null;
+      const horiz = bIso.w >= bIso.h;
+      const sp = resample(iso, 64);
+      const mainDir = (horiz ? sp[sp.length - 1].x - sp[0].x : sp[sp.length - 1].y - sp[0].y) >= 0 ? 1 : -1;
+      let fwd = 0, bwd = 0;
+      for (let i = 1; i < sp.length; i++) {
+        const dp = horiz ? sp[i].x - sp[i - 1].x : sp[i].y - sp[i - 1].y;
+        if (dp * mainDir >= 0) fwd += Math.abs(dp); else bwd += Math.abs(dp);
+      }
+      if (fwd + bwd > 1e-6 && bwd / (fwd + bwd) > 0.14) return null;
+      const simp = rdpSimplify(sp, Math.max(minor * 0.18, diag * 0.025));
+      if (simp.length < 6) return null;
+      let peaks = 0, lastTurn = 0;
+      for (let i = 1; i < simp.length - 1; i++) {
+        const v1 = { x: simp[i].x - simp[i - 1].x, y: simp[i].y - simp[i - 1].y };
+        const v2 = { x: simp[i + 1].x - simp[i].x, y: simp[i + 1].y - simp[i].y };
+        const m1 = Math.hypot(v1.x, v1.y), m2 = Math.hypot(v2.x, v2.y);
+        if (m1 < minor * 0.25 || m2 < minor * 0.25) continue;
+        const deg = (Math.acos(clamp((v1.x * v2.x + v1.y * v2.y) / (m1 * m2), -1, 1)) * 180) / Math.PI;
+        const ts = (v1.x * v2.y - v1.y * v2.x) >= 0 ? 1 : -1;
+        if (deg >= 42 && deg <= 165 && (lastTurn === 0 || ts !== lastTurn)) { peaks++; lastTurn = ts; }
+      }
+      if (peaks < 4) return null;
+      const b = computeBounds(s.points);
+      return {
+        entity: { id: makeEid('RESISTOR'), type: 'RESISTOR', bounds: b, center: boundsCenter(b), properties: { resistance: 6, orientation: horiz ? 'horizontal' : 'vertical' } },
+        ids: [s.id], conf: 0.9,
+      };
+    }
+
+    function tryBattery(grp, asp) {
+      if (grp.length !== 2) return null;
+      const segs = grp.map((s) => {
+        const iso = s.points.map((p) => toIso(p, asp));
+        const sg = isStraight(iso);
+        return { s, sg, mid: { x: (iso[0].x + iso[iso.length - 1].x) / 2, y: (iso[0].y + iso[iso.length - 1].y) / 2 } };
+      }).filter((x) => x.sg.ok).sort((a, b) => b.sg.len - a.sg.len);
+      if (segs.length !== 2) return null;
+      const lp = segs[0], sp = segs[1];
+      const ratio = lp.sg.len / Math.max(sp.sg.len, 1e-6);
+      // Reject '=' sign: battery plates must be diagram-sized (>= 0.065) with clear length difference (>= 1.65x)
+      if (lp.sg.len < 0.065 || ratio < 1.65 || ratio > 4.5) return null;
+      if (Math.abs(lp.sg.dir.x * sp.sg.dir.x + lp.sg.dir.y * sp.sg.dir.y) < 0.88) return null;
+      const dx = sp.mid.x - lp.mid.x, dy = sp.mid.y - lp.mid.y;
+      const parOff = Math.abs(dx * lp.sg.dir.x + dy * lp.sg.dir.y);
+      const perpD = Math.abs(dx * (-lp.sg.dir.y) + dy * lp.sg.dir.x);
+      if (perpD < 0.012 || perpD > lp.sg.len * 0.55 || parOff > lp.sg.len * 0.28) return null;
+      const pv = Math.abs(lp.sg.dir.y) >= Math.abs(lp.sg.dir.x);
+      const b = boundsOfStrokes(grp);
+      return {
+        entity: {
+          id: makeEid('BATTERY'), type: 'BATTERY', bounds: b, center: boundsCenter(b),
+          properties: { voltage: 12, orientation: pv ? 'horizontal' : 'vertical', positiveSide: pv ? (lp.mid.x <= sp.mid.x ? 'left' : 'right') : (lp.mid.y <= sp.mid.y ? 'top' : 'bottom') },
+        },
+        ids: grp.map((s) => s.id), conf: 0.91,
+      };
+    }
+
+    function trySwitch(grp, asp) {
+      if (grp.length !== 3) return null;
+      const items = grp.map((s) => {
+        const iso = s.points.map((p) => toIso(p, asp));
+        const b = computeBounds(iso);
+        return { s, iso, sg: isStraight(iso), p0: iso[0], p1: iso[iso.length - 1], mid: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, diag: Math.hypot(b.w, b.h) };
+      });
+      // All 3 strokes (2 collinear leads + 1 tilted blade) must be clean straight segments
+      if (!items.every((it) => it.sg.ok)) return null;
+      for (let li = 0; li < 3; li++) {
+        const lv = items[li], tA = items[(li + 1) % 3], tB = items[(li + 2) % 3];
+        if (lv.sg.len < 0.045 || tA.sg.len < 0.025 || tB.sg.len < 0.025) continue;
+        const ax = tB.mid.x - tA.mid.x, ay = tB.mid.y - tA.mid.y, gap = Math.hypot(ax, ay);
+        if (gap < 0.08 || gap > 0.35) continue;
+        const dx = ax / gap, dy = ay / gap;
+        // Both leads MUST lie along the same collinear axis (eliminates '=' + 'z' false positives!)
+        const alignA = Math.abs(tA.sg.dir.x * dx + tA.sg.dir.y * dy);
+        const alignB = Math.abs(tB.sg.dir.x * dx + tB.sg.dir.y * dy);
+        if (alignA < 0.85 || alignB < 0.85) continue;
+        // Lever blade must be clearly tilted relative to the leads (16°..65°)
+        const deg = (Math.acos(Math.min(1, Math.abs(lv.sg.dir.x * dx + lv.sg.dir.y * dy))) * 180) / Math.PI;
+        if (deg < 16 || deg > 65) continue;
+        if (lv.sg.len < gap * 0.42 || lv.sg.len > gap * 1.35) continue;
+        const dA = Math.min(dist2(lv.p0, tA.p0), dist2(lv.p0, tA.p1), dist2(lv.p1, tA.p0), dist2(lv.p1, tA.p1));
+        const dB = Math.min(dist2(lv.p0, tB.p0), dist2(lv.p0, tB.p1), dist2(lv.p1, tB.p0), dist2(lv.p1, tB.p1));
+        if (Math.min(dA, dB) > gap * 0.26 || Math.max(dA, dB) < gap * 0.22) continue;
+        const b = boundsOfStrokes(grp);
+        return {
+          entity: { id: makeEid('SWITCH'), type: 'SWITCH', bounds: b, center: boundsCenter(b), properties: { isClosed: false, orientation: Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical' } },
+          ids: grp.map((s) => s.id), conf: 0.89,
+        };
+      }
+      return null;
+    }
+
+    function tryWire(s, asp) {
+      const cEnts = entities.filter((e) => CIRCUIT_TYPES.has(e.type) && e.type !== 'WIRE');
+      if (cEnts.length < 2 || s.points.length < 3) return null;
+      const iso = s.points.map((p) => toIso(p, asp));
+      const pl = pathLen(iso);
+      if (pl < 0.04 || dist2(iso[0], iso[iso.length - 1]) / pl < 0.16) return null;
+      const p0 = s.points[0], p1 = s.points[s.points.length - 1];
+      let b0 = null, b1 = null;
+      for (const e of cEnts) {
+        const d0 = pointToBoundsDist(p0, e.bounds, asp), d1 = pointToBoundsDist(p1, e.bounds, asp);
+        if (d0 <= 0.11 && (!b0 || d0 < b0.d)) b0 = { e, d: d0 };
+        if (d1 <= 0.11 && (!b1 || d1 < b1.d)) b1 = { e, d: d1 };
+      }
+      if (!b0 || !b1 || b0.e.id === b1.e.id) return null;
+      const b = computeBounds(s.points);
+      return {
+        entity: { id: makeEid('WIRE'), type: 'WIRE', bounds: b, center: boundsCenter(b), properties: { fromId: b0.e.id, toId: b1.e.id } },
+        ids: [s.id], conf: 0.84,
+      };
+    }
+
+    function commitRecognizedEntity(winner) {
+      const consumed = new Set(winner.ids);
+      for (const s of strokes) if (consumed.has(s.id)) s.entityId = winner.entity.id;
+      winner.entity.properties = { ...winner.entity.properties, _consumedStrokeIds: winner.ids };
+      entities.push(winner.entity);
+      glows.push({ strokeIds: consumed, startedAt: performance.now(), durationMs: 500 });
+      sendSync({ type: 'ENTITY_SYNC', operation: 'UPSERT', entity: winner.entity, consumedStrokeIds: winner.ids });
+    }
+
+    /** Sau khi nhận diện xong Cuộn dây (COIL), tự động quét ngược lại các hình chữ nhật vẽ trước đó trên bảng để nâng cấp thành Lõi sắt (IRON_CORE) theo ngữ cảnh. */
+    function reclassifyContextualIronCores(asp) {
+      if (!entities.some((e) => e.type === 'COIL')) return;
+      const pool = strokes.filter((s) => !s.entityId);
+      if (!pool.length) return;
+      const visited = new Set();
+      for (const seed of pool) {
+        if (visited.has(seed.id)) continue;
+        const cl = [seed];
+        visited.add(seed.id);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          const cb = boundsOfStrokes(cl);
+          for (const s of pool) {
+            if (visited.has(s.id)) continue;
+            if (boundsOverlap(cb, computeBounds(s.points), 0.055)) {
+              cl.push(s);
+              visited.add(s.id);
+              grew = true;
+            }
+          }
+        }
+        cl.sort((a, b) => a.createdAt - b.createdAt);
+        const match = tryIronCore(cl, asp);
+        if (match) commitRecognizedEntity(match);
+      }
+    }
+
+    function classifyRecent() {
+      const unclass = strokes.filter((s) => !s.entityId);
+      if (!unclass.length) return;
+      const asp = viewW / Math.max(1, viewH);
+      const latest = unclass[unclass.length - 1];
+      const recent = unclass.filter((s) => latest.createdAt - s.createdAt <= 15000);
+      const cluster = [latest];
+      const used = new Set([latest.id]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        const cb = boundsOfStrokes(cluster);
+        for (const s of recent) {
+          if (used.has(s.id)) continue;
+          if (boundsOverlap(cb, computeBounds(s.points), 0.055)) { cluster.push(s); used.add(s.id); grew = true; }
+        }
+      }
+      cluster.sort((a, b) => a.createdAt - b.createdAt);
+
+      // Guard: if the cluster looks like a horizontal line of math/text handwriting (e.g., "x^2 + y^2 = z^2"),
+      // DO NOT misclassify individual math symbols (=, +, x, z) as circuit components!
+      const cbAll = boundsOfStrokes(cluster);
+      const avgDiag = cluster.reduce((acc, st) => {
+        const sb = computeBounds(st.points);
+        return acc + Math.hypot(sb.w * asp, sb.h);
+      }, 0) / Math.max(1, cluster.length);
+      const looksLikeTextLine = cluster.length >= 4 && cbAll.w * asp > cbAll.h * 2.1 && avgDiag < 0.18;
+
+      const cands = looksLikeTextLine
+        ? [tryIronCore(cluster, asp)]
+        : [tryBulb(cluster, asp), tryIronCore(cluster, asp), trySwitch(cluster, asp), tryBattery(cluster, asp)];
+      if (!looksLikeTextLine && cluster.length > 2) cands.push(tryBattery(cluster.slice(-2), asp), trySwitch(cluster.slice(-2), asp));
+      if (!looksLikeTextLine && cluster.length > 3) cands.push(tryBulb(cluster.slice(-3), asp), trySwitch(cluster.slice(-3), asp));
+      const validMulti = cands.filter(Boolean).sort((a, b) => b.conf - a.conf);
+      let winner = validMulti[0] || null;
+      if (!winner) {
+        const sCands = looksLikeTextLine
+          ? [tryCoil(latest, asp)]
+          : [tryCoil(latest, asp), tryResistor(latest, asp), tryWire(latest, asp)];
+        winner = sCands.filter(Boolean).sort((a, b) => b.conf - a.conf)[0] || null;
+      }
+      if (!winner) return;
+
+      commitRecognizedEntity(winner);
+      if (winner.entity.type === 'COIL') {
+        reclassifyContextualIronCores(asp);
+      }
+    }
+
+    function scheduleRecognition() {
+      if (recognitionTimer) clearTimeout(recognitionTimer);
+      recognitionTimer = setTimeout(() => { recognitionTimer = null; classifyRecent(); }, RECOGNITION_DEBOUNCE_MS);
+    }
+
+    // --- Hybrid Magnet Drag Helpers ---
+    function findEntityOfTypeAt(pt, type, pad) {
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const e = entities[i];
+        if (e.type === type && pointNearBounds(pt, e.bounds, pad)) return e;
+      }
+      return null;
+    }
+
+    function findNearestCoil(pt) {
+      let best = null, bestD = Infinity;
+      for (const e of entities) {
+        if (e.type !== 'COIL') continue;
+        const d = Math.hypot(pt.x - e.center.x, pt.y - e.center.y);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      return best;
+    }
+
+    function computeInsertionRatio(cb, coilB) {
+      const ix0 = Math.max(cb.x, coilB.x), iy0 = Math.max(cb.y, coilB.y);
+      const ix1 = Math.min(cb.x + cb.w, coilB.x + coilB.w), iy1 = Math.min(cb.y + cb.h, coilB.y + coilB.h);
+      if (ix1 <= ix0 || iy1 <= iy0) return 0;
+      const inter = (ix1 - ix0) * (iy1 - iy0);
+      const ref = Math.min(Math.max(1e-6, cb.w * cb.h), Math.max(1e-6, coilB.w * coilB.h) * 0.85);
+      return clamp(inter / Math.max(ref, 1e-6), 0, 1);
+    }
+
+    function beginEntityDrag(core, pt) {
+      dragState.mode = 'ENTITY_DRAG';
+      dragState.entityId = core.id;
+      dragState.coreSize = { w: core.bounds.w, h: core.bounds.h };
+      dragState.grabOffset = { x: core.center.x - pt.x, y: core.center.y - pt.y };
+      dragState.rawTarget = { ...core.center };
+      dragState.current = { ...core.center };
+      dragState.prev = { ...core.center };
+      dragState.vel = { vx: 0, vy: 0 };
+      dragState.prevInsert = 0; dragState.currInsert = 0; dragState.smoothFlux = 0;
+      dragState.lastTime = performance.now();
+      canvas.classList.add('grabbing');
+    }
+
+    function beginVirtualDrag(pt) {
+      const coil = findNearestCoil(pt);
+      if (!coil) return false;
+      const horiz = coil.properties.orientation !== 'vertical';
+      dragState.mode = 'VIRTUAL_DRAG';
+      dragState.entityId = 'virtual-iron-core';
+      dragState.coreSize = {
+        w: horiz ? clamp(coil.bounds.w * 0.78, 0.09, 0.28) : clamp(coil.bounds.w * 0.55, 0.035, 0.12),
+        h: horiz ? clamp(coil.bounds.h * 0.52, 0.035, 0.11) : clamp(coil.bounds.h * 0.78, 0.09, 0.28),
+      };
+      dragState.grabOffset = { x: 0, y: 0 };
+      dragState.rawTarget = { ...pt };
+      dragState.current = { ...pt };
+      dragState.prev = { ...pt };
+      dragState.vel = { vx: 0, vy: 0 };
+      dragState.prevInsert = 0; dragState.currInsert = 0; dragState.smoothFlux = 0;
+      dragState.targetCoilId = coil.id;
+      dragState.lastTime = performance.now();
+      canvas.classList.add('grabbing');
+      return true;
+    }
+
+    function stepMagnetDrag(now) {
+      if (dragState.mode === 'NONE') return;
+      const dt = clamp((now - dragState.lastTime) / 1000, 1 / 240, 0.1);
+      dragState.lastTime = now;
+
+      const coil = findNearestCoil(dragState.rawTarget);
+      dragState.targetCoilId = coil ? coil.id : undefined;
+
+      let sx = dragState.rawTarget.x, sy = dragState.rawTarget.y;
+      if (coil) {
+        const horiz = coil.properties.orientation !== 'vertical';
+        if (horiz) {
+          const axD = Math.abs(sx - coil.center.x), ppD = Math.abs(sy - coil.center.y);
+          const snapR = Math.max(0.08, coil.bounds.h * 1.25);
+          if (axD <= coil.bounds.w * 1.6 + dragState.coreSize.w && ppD <= snapR) {
+            sy += (coil.center.y - sy) * Math.pow(1 - ppD / snapR, 1.5) * 0.92;
+          }
+        } else {
+          const axD = Math.abs(sy - coil.center.y), ppD = Math.abs(sx - coil.center.x);
+          const snapR = Math.max(0.08, coil.bounds.w * 1.25);
+          if (axD <= coil.bounds.h * 1.6 + dragState.coreSize.h && ppD <= snapR) {
+            sx += (coil.center.x - sx) * Math.pow(1 - ppD / snapR, 1.5) * 0.92;
+          }
+        }
+      }
+
+      const oldX = dragState.current.x, oldY = dragState.current.y;
+      dragState.current.x = oldX + (sx - oldX) * 0.65;
+      dragState.current.y = oldY + (sy - oldY) * 0.65;
+      const dx = dragState.current.x - oldX, dy = dragState.current.y - oldY;
+
+      if (dragState.mode === 'ENTITY_DRAG' && (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6)) {
+        for (const s of strokes) {
+          if (s.entityId === dragState.entityId) {
+            for (const p of s.points) { p.x += dx; p.y += dy; }
+          }
+        }
+        const ent = entities.find((e) => e.id === dragState.entityId);
+        if (ent) {
+          ent.center = { x: ent.center.x + dx, y: ent.center.y + dy };
+          ent.bounds = { x: ent.bounds.x + dx, y: ent.bounds.y + dy, w: ent.bounds.w, h: ent.bounds.h };
+        }
+      }
+
+      const instVx = (dragState.current.x - dragState.prev.x) / dt;
+      const instVy = (dragState.current.y - dragState.prev.y) / dt;
+      dragState.vel.vx = dragState.vel.vx * (1 - EMA_ALPHA) + instVx * EMA_ALPHA;
+      dragState.vel.vy = dragState.vel.vy * (1 - EMA_ALPHA) + instVy * EMA_ALPHA;
+      dragState.prev = { ...dragState.current };
+
+      const coreB = {
+        x: dragState.current.x - dragState.coreSize.w / 2,
+        y: dragState.current.y - dragState.coreSize.h / 2,
+        w: dragState.coreSize.w, h: dragState.coreSize.h,
+      };
+      dragState.prevInsert = dragState.currInsert;
+      dragState.currInsert = coil ? computeInsertionRatio(coreB, coil.bounds) : 0;
+
+      let rawFlux = 0;
+      if (coil) {
+        const dIns = (dragState.currInsert - dragState.prevInsert) / dt;
+        const horiz = coil.properties.orientation !== 'vertical';
+        const axOff = horiz ? dragState.current.x - coil.center.x : dragState.current.y - coil.center.y;
+        const axVel = horiz ? dragState.vel.vx : dragState.vel.vy;
+        const span = Math.max(0.05, horiz ? coil.bounds.w : coil.bounds.h);
+        const nd = Math.abs(axOff) / (span * 1.15);
+        const infl = Math.exp(-nd * nd * 1.6);
+        const enterSign = axOff === 0 ? Math.sign(axVel) : -Math.sign(axOff) * Math.sign(axVel);
+        rawFlux = clamp(dIns * 0.55 + Math.abs(axVel) * enterSign * infl * 0.9, -1.5, 1.5);
+      }
+      dragState.smoothFlux = dragState.smoothFlux * (1 - EMA_ALPHA) + rawFlux * EMA_ALPHA;
+      if (Math.abs(dragState.smoothFlux) < 0.008) dragState.smoothFlux = 0;
+
+      sendSync({
+        type: 'PHYSICS_INTERACTION_STREAM',
+        entityId: dragState.entityId,
+        targetId: dragState.targetCoilId,
+        position: { x: Number(dragState.current.x.toFixed(4)), y: Number(dragState.current.y.toFixed(4)) },
+        velocity: { vx: Number(dragState.vel.vx.toFixed(4)), vy: Number(dragState.vel.vy.toFixed(4)) },
+        insertionRatio: Number(dragState.currInsert.toFixed(4)),
+        magneticFluxChange: Number(dragState.smoothFlux.toFixed(4)),
+        isActive: true,
+        isVirtual: dragState.mode === 'VIRTUAL_DRAG',
+        virtualSize: dragState.mode === 'VIRTUAL_DRAG' ? { ...dragState.coreSize } : undefined,
+      });
+    }
+
+    function endMagnetDrag() {
+      if (dragState.mode === 'NONE') return;
+      const isVirt = dragState.mode === 'VIRTUAL_DRAG';
+      const eid = dragState.entityId;
+      sendSync({
+        type: 'PHYSICS_INTERACTION_STREAM',
+        entityId: eid,
+        targetId: dragState.targetCoilId,
+        position: { x: Number(dragState.current.x.toFixed(4)), y: Number(dragState.current.y.toFixed(4)) },
+        velocity: { vx: 0, vy: 0 },
+        insertionRatio: isVirt ? 0 : Number(dragState.currInsert.toFixed(4)),
+        magneticFluxChange: 0,
+        isActive: false,
+        isVirtual: isVirt,
+      });
+      if (!isVirt) {
+        const updated = entities.find((e) => e.id === eid);
+        if (updated) sendSync({ type: 'ENTITY_SYNC', operation: 'UPSERT', entity: updated });
+      }
+      dragState.mode = 'NONE';
+      dragState.entityId = '';
+      dragState.vel = { vx: 0, vy: 0 };
+      dragState.smoothFlux = 0;
+      canvas.classList.remove('grabbing');
+    }
+
+    // --- Canvas Rendering (60fps crisp vector redraw) ---
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      viewW = Math.max(1, window.innerWidth);
+      viewH = Math.max(1, window.innerHeight);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      overlay.width = Math.round(viewW * dpr);
+      overlay.height = Math.round(viewH * dpr);
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function currentEraserWidth() { return tool === 'eraser_large' ? ERASER_LARGE_WIDTH : ERASER_SMALL_WIDTH; }
+    function isBrushEraser() { return tool === 'eraser_small' || tool === 'eraser_large'; }
+
+    function setTool(next) {
+      tool = next;
+      hoverCursor = null;
+      const map = [
+        [btnPen, tool === 'pen'],
+        [btnEraserSmall, tool === 'eraser_small'],
+        [btnEraserLarge, tool === 'eraser_large'],
+        [btnEraseRegion, tool === 'erase_region'],
+      ];
+      for (const [btn, active] of map) {
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+      canvas.classList.toggle('eraser', isBrushEraser());
+      canvas.classList.toggle('region', tool === 'erase_region');
+    }
+
+    function clearAllBoard() {
+      if (recognitionTimer) { clearTimeout(recognitionTimer); recognitionTimer = null; }
+      if (fourFingerTimer) { clearTimeout(fourFingerTimer); fourFingerTimer = null; }
+      endMagnetDrag();
+      strokes = [];
+      entities = [];
+      glows = [];
+      activeStroke = null;
+      activePointerId = null;
+      regionStart = null;
+      regionCurrent = null;
+      sendSync({ type: 'clear_board' });
+      sendSync({ type: 'BOARD_ACTION', action: 'CLEAR_ALL' });
+    }
+
+    function eraseByCircle(pts, rNorm) {
+      const r2 = rNorm * rNorm;
+      const nextStrokes = [];
+      const droppedEntityIds = new Set();
+      for (const st of strokes) {
+        let seg = [];
+        let part = 0;
+        let touched = false;
+        for (const p of st.points) {
+          const hit = pts.some((e) => (p.x - e.x) ** 2 + (p.y - e.y) ** 2 <= r2);
+          if (hit) {
+            touched = true;
+            if (seg.length >= 2) { nextStrokes.push({ ...st, id: part === 0 ? st.id : `${st.id}-e${part}`, points: seg }); part++; }
+            seg = [];
+          } else seg.push(p);
+        }
+        if (seg.length >= 2) nextStrokes.push({ ...st, id: part === 0 ? st.id : `${st.id}-e${part}`, points: seg });
+        if (touched && st.entityId && part === 0 && seg.length < 2) droppedEntityIds.add(st.entityId);
+      }
+      strokes = nextStrokes;
+      if (droppedEntityIds.size > 0) {
+        entities = entities.filter((e) => !droppedEntityIds.has(e.id));
+        sendSync({ type: 'BOARD_ACTION', action: 'ERASE_ENTITIES', payload: { entityIds: Array.from(droppedEntityIds) } });
+      }
+    }
+
+    function eraseByRect(x0, y0, x1, y1) {
+      const loX = Math.min(x0, x1), hiX = Math.max(x0, x1), loY = Math.min(y0, y1), hiY = Math.max(y0, y1);
+      const rectB = { x: loX, y: loY, w: hiX - loX, h: hiY - loY };
+      const droppedEnts = new Set();
+      for (const e of entities) if (boundsOverlap(rectB, e.bounds, 0.005)) droppedEnts.add(e.id);
+      const nextStrokes = [];
+      for (const st of strokes) {
+        if (st.entityId && droppedEnts.has(st.entityId)) continue;
+        let seg = [], part = 0;
+        for (const p of st.points) {
+          if (p.x >= loX && p.x <= hiX && p.y >= loY && p.y <= hiY) {
+            if (seg.length >= 2) { nextStrokes.push({ ...st, id: part === 0 ? st.id : `${st.id}-r${part}`, points: seg }); part++; }
+            seg = [];
+          } else seg.push(p);
+        }
+        if (seg.length >= 2) nextStrokes.push({ ...st, id: part === 0 ? st.id : `${st.id}-r${part}`, points: seg });
+      }
+      strokes = nextStrokes;
+      if (droppedEnts.size > 0) {
+        entities = entities.filter((e) => !droppedEnts.has(e.id));
+        sendSync({ type: 'BOARD_ACTION', action: 'ERASE_ENTITIES', payload: { entityIds: Array.from(droppedEnts) } });
+      }
+    }
+
+    function normCoord(x, y) {
+      return { x: Number(clamp(x / viewW, 0, 1).toFixed(4)), y: Number(clamp(y / viewH, 0, 1).toFixed(4)) };
+    }
+
+    function centroidOfPointers() {
+      let sx = 0, sy = 0;
+      for (const p of activePointers.values()) { sx += p.x; sy += p.y; }
+      const n = Math.max(1, activePointers.size);
+      return { x: sx / n, y: sy / n };
+    }
+
+    function resetPointerState() {
+      activePointers.clear();
+      activePointerId = null;
+      activeStroke = null;
+      regionStart = null;
+      regionCurrent = null;
+      if (fourFingerTimer) { clearTimeout(fourFingerTimer); fourFingerTimer = null; }
+      if (dragState.mode !== 'NONE') endMagnetDrag();
+    }
+
+    function onPointerDown(e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      // Chuột/bút chỉ có 1 con trỏ (Chrome luôn giữ pointerId=1): luôn dọn trạng thái cũ nếu lần nhả trước bị lọt
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+        if (activePointerId !== null || activePointers.size > 0) resetPointerState();
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+
+      const n = normCoord(e.clientX, e.clientY);
+      activePointers.set(e.pointerId, { x: n.x, y: n.y });
+
+      // 4-finger hold 1.5s -> clear all
+      if (activePointers.size >= 4) {
+        activeStroke = null; activePointerId = null; endMagnetDrag();
+        if (!fourFingerTimer) {
+          fourFingerTimer = setTimeout(() => {
+            fourFingerTimer = null;
+            if (activePointers.size >= 4) clearAllBoard();
+          }, FOUR_FINGER_HOLD_MS);
+        }
+        return;
+      }
+
+      // Mechanism B (Touch): 3 fingers -> Virtual Iron Core
+      if (activePointers.size === 3 && tool === 'pen') {
+        if (recognitionTimer) { clearTimeout(recognitionTimer); recognitionTimer = null; }
+        if (activeStroke) { strokes = strokes.filter((s) => s.id !== activeStroke.id); activeStroke = null; }
+        beginVirtualDrag(centroidOfPointers());
+        return;
+      }
+
+      if (activePointers.size > 1 || activePointerId !== null) return;
+      activePointerId = e.pointerId;
+
+      if (tool === 'erase_region') {
+        regionStart = { x: e.clientX, y: e.clientY };
+        regionCurrent = { x: e.clientX, y: e.clientY };
+        return;
+      }
+
+      if (isBrushEraser()) {
+        const ew = currentEraserWidth();
+        hoverCursor = { x: e.clientX, y: e.clientY, d: ew };
+        const rNorm = Number(((ew / 2) / viewW).toFixed(4));
+        eraseByCircle([n], rNorm);
+        sendSync({ type: 'erase', points: [n], r: rNorm });
+        return;
+      }
+
+      if (recognitionTimer) { clearTimeout(recognitionTimer); recognitionTimer = null; }
+
+      // Mechanism B (PC): Shift + Mouse Drag -> Virtual Iron Core
+      if (e.shiftKey && entities.some((ent) => ent.type === 'COIL')) {
+        if (beginVirtualDrag(n)) return;
+      }
+
+      // Mechanism A: Touch & drag on IRON_CORE (chỉ kéo khi có cuộn dây trên bảng)
+      if (entities.some((ent) => ent.type === 'COIL')) {
+        const hitCore = findEntityOfTypeAt(n, 'IRON_CORE', 0.02);
+        if (hitCore) {
+          beginEntityDrag(hitCore, n);
+          return;
+        }
+      }
+
+      // Potential short tap on SWITCH
+      const hitSw = findEntityOfTypeAt(n, 'SWITCH', 0.026);
+      switchTapCandidate = hitSw ? { entity: hitSw, x: n.x, y: n.y, t: performance.now() } : null;
+
+      // Normal Pen Stroke
+      const sid = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const pt = { x: n.x, y: n.y, t: Math.round(performance.now()), p: typeof e.pressure === 'number' ? Number(e.pressure.toFixed(3)) : undefined };
+      activeStroke = { id: sid, points: [pt], createdAt: performance.now() };
+      strokes.push(activeStroke);
+      sendSync({ type: 'stroke_start', id: sid, x: pt.x, y: pt.y, t: pt.t, p: pt.p, color: PEN_COLOR, width: PEN_WIDTH });
+    }
+
+    function onPointerMove(e) {
+      if (isBrushEraser()) {
+        hoverCursor = { x: e.clientX, y: e.clientY, d: currentEraserWidth() };
+      }
+      if (!activePointers.has(e.pointerId)) return;
+
+      const n = normCoord(e.clientX, e.clientY);
+      activePointers.set(e.pointerId, { x: n.x, y: n.y });
+      if (activePointers.size >= 4) return;
+
+      if (dragState.mode === 'VIRTUAL_DRAG' && activePointers.size === 3) {
+        const c = centroidOfPointers();
+        dragState.rawTarget = { x: clamp(c.x, 0.02, 0.98), y: clamp(c.y, 0.02, 0.98) };
+        return;
+      }
+      if (dragState.mode !== 'NONE' && e.pointerId === activePointerId) {
+        dragState.rawTarget = { x: clamp(n.x + dragState.grabOffset.x, 0.02, 0.98), y: clamp(n.y + dragState.grabOffset.y, 0.02, 0.98) };
+        return;
+      }
+      if (e.pointerId !== activePointerId) return;
+
+      if (tool === 'erase_region' && regionStart) {
+        regionCurrent = { x: e.clientX, y: e.clientY };
+        return;
+      }
+
+      // Defensive coalesced events fallback (fixes empty array on synthetic PointerEvents / some touch drivers)
+      const rawEvs = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+      const evs = rawEvs.length > 0 ? rawEvs : [e];
+      const batch = [];
+      for (const ev of evs) {
+        const nc = normCoord(ev.clientX, ev.clientY);
+        if (isBrushEraser()) {
+          batch.push(nc);
+        } else if (activeStroke) {
+          const pt = { x: nc.x, y: nc.y, t: Math.round(performance.now()), p: typeof ev.pressure === 'number' ? Number(ev.pressure.toFixed(3)) : undefined };
+          activeStroke.points.push(pt);
+          batch.push(pt);
+        }
+      }
+
+      if (switchTapCandidate && Math.hypot(n.x - switchTapCandidate.x, n.y - switchTapCandidate.y) > SWITCH_TAP_MAX_DIST) {
+        switchTapCandidate = null;
+      }
+
+      if (batch.length > 0) {
+        if (isBrushEraser()) {
+          const rNorm = Number(((currentEraserWidth() / 2) / viewW).toFixed(4));
+          eraseByCircle(batch, rNorm);
+          sendSync({ type: 'erase', points: batch, r: rNorm });
+        } else if (activeStroke) {
+          sendSync({ type: 'stroke_move', id: activeStroke.id, points: batch });
+        }
+      }
+    }
+
+    function onPointerUp(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 4 && fourFingerTimer) { clearTimeout(fourFingerTimer); fourFingerTimer = null; }
+
+      if (dragState.mode === 'VIRTUAL_DRAG' && (e.pointerId === activePointerId || activePointers.size < 3)) {
+        endMagnetDrag();
+        activePointerId = null;
+        return;
+      }
+      if (dragState.mode === 'ENTITY_DRAG' && e.pointerId === activePointerId) {
+        endMagnetDrag();
+        activePointerId = null;
+        return;
+      }
+      if (e.pointerId !== activePointerId) return;
+      activePointerId = null;
+
+      if (tool === 'erase_region' && regionStart) {
+        const endPt = regionCurrent || { x: e.clientX, y: e.clientY };
+        const x0 = Math.min(regionStart.x, endPt.x), y0 = Math.min(regionStart.y, endPt.y);
+        const w = Math.abs(endPt.x - regionStart.x), h = Math.abs(endPt.y - regionStart.y);
+        if (w >= 4 && h >= 4) {
+          const n0 = normCoord(x0, y0), n1 = normCoord(x0 + w, y0 + h);
+          eraseByRect(n0.x, n0.y, n1.x, n1.y);
+          sendSync({ type: 'erase_region', x0: n0.x, y0: n0.y, x1: n1.x, y1: n1.y });
+        }
+        regionStart = null; regionCurrent = null;
+        return;
+      }
+
+      if (isBrushEraser() || !activeStroke) return;
+
+      const finished = activeStroke;
+      activeStroke = null;
+
+      // Switch Tap (< 200ms)
+      if (switchTapCandidate) {
+        const sw = switchTapCandidate.entity;
+        const elapsed = performance.now() - switchTapCandidate.t;
+        const sb = computeBounds(finished.points);
+        switchTapCandidate = null;
+        if (elapsed <= SWITCH_TAP_MAX_MS && Math.hypot(sb.w, sb.h) <= SWITCH_TAP_MAX_DIST) {
+          strokes = strokes.filter((s) => s.id !== finished.id);
+          const nextClosed = !Boolean(sw.properties.isClosed);
+          sw.properties = { ...sw.properties, isClosed: nextClosed };
+          glows.push({ strokeIds: new Set(strokes.filter((s) => s.entityId === sw.id).map((s) => s.id)), startedAt: performance.now(), durationMs: 500 });
+          sendSync({ type: 'BOARD_ACTION', action: 'TOGGLE_SWITCH', payload: { switchId: sw.id, isClosed: nextClosed } });
+          return;
+        }
+      }
+
+      // Scribble-to-erase gesture
+      const scribble = detectScribbleErase(finished, viewW / Math.max(1, viewH));
+      if (scribble) {
+        const dropS = new Set([finished.id, ...scribble.strokeIds]);
+        const dropE = new Set(scribble.entityIds);
+        strokes = strokes.filter((s) => !dropS.has(s.id));
+        entities = entities.filter((ent) => !dropE.has(ent.id));
+        const b = computeBounds(finished.points);
+        sendSync({ type: 'erase_region', x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h });
+        if (scribble.entityIds.length > 0) {
+          sendSync({ type: 'BOARD_ACTION', action: 'ERASE_ENTITIES', payload: { entityIds: scribble.entityIds } });
+        }
+        return;
+      }
+
+      sendSync({ type: 'stroke_end', id: finished.id });
+      scheduleRecognition();
+    }
+
+    function renderFrame(now) {
+      try {
+        stepMagnetDrag(now);
+
+      // 1. Crisp white board + all vector strokes
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      glows = glows.filter((g) => now - g.startedAt < g.durationMs);
+
+      for (const s of strokes) {
+        if (!s.points.length) continue;
+        let glowAlpha = 0;
+        for (const g of glows) {
+          if (g.strokeIds.has(s.id)) {
+            glowAlpha = Math.max(glowAlpha, Math.sin(Math.min(1, (now - g.startedAt) / g.durationMs) * Math.PI));
+          }
+        }
+        ctx.save();
+        if (glowAlpha > 0.01) {
+          ctx.shadowColor = `rgba(2, 132, 199, ${(glowAlpha * 0.75).toFixed(3)})`;
+          ctx.shadowBlur = 14 * glowAlpha;
+          ctx.strokeStyle = '#0369a1';
+        } else {
+          ctx.strokeStyle = PEN_COLOR;
+        }
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = PEN_WIDTH;
+
+        if (s.points.length === 1) {
+          ctx.beginPath();
+          ctx.arc(s.points[0].x * viewW, s.points[0].y * viewH, PEN_WIDTH / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(s.points[0].x * viewW, s.points[0].y * viewH);
+          for (let i = 1; i < s.points.length - 1; i++) {
+            const mx = ((s.points[i].x + s.points[i + 1].x) * 0.5) * viewW;
+            const my = ((s.points[i].y + s.points[i + 1].y) * 0.5) * viewH;
+            ctx.quadraticCurveTo(s.points[i].x * viewW, s.points[i].y * viewH, mx, my);
+          }
+          const last = s.points[s.points.length - 1];
+          ctx.lineTo(last.x * viewW, last.y * viewH);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. Overlay: Virtual Iron Core (Mechanism B), Eraser Cursor, Region Erase Preview
+      octx.clearRect(0, 0, viewW, viewH);
+
+      if (dragState.mode === 'VIRTUAL_DRAG') {
+        const bx = (dragState.current.x - dragState.coreSize.w / 2) * viewW;
+        const by = (dragState.current.y - dragState.coreSize.h / 2) * viewH;
+        const bw = dragState.coreSize.w * viewW;
+        const bh = dragState.coreSize.h * viewH;
+        octx.save();
+        octx.setLineDash([7, 5]);
+        octx.fillStyle = 'rgba(14, 165, 233, 0.1)';
+        octx.strokeStyle = 'rgba(2, 132, 199, 0.72)';
+        octx.lineWidth = 2;
+        octx.fillRect(bx, by, bw, bh);
+        octx.strokeRect(bx, by, bw, bh);
+        octx.setLineDash([]);
+        octx.fillStyle = '#0369a1';
+        octx.font = '700 14px ui-monospace, SFMono-Regular, Menlo, monospace';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillText('Fe', bx + bw / 2, by + bh / 2);
+        octx.restore();
+      }
+
+      if (tool === 'erase_region' && regionStart && regionCurrent) {
+        const rx = Math.min(regionStart.x, regionCurrent.x), ry = Math.min(regionStart.y, regionCurrent.y);
+        const rw = Math.abs(regionCurrent.x - regionStart.x), rh = Math.abs(regionCurrent.y - regionStart.y);
+        octx.save();
+        octx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+        octx.fillRect(rx, ry, rw, rh);
+        octx.setLineDash([6, 4]);
+        octx.lineWidth = 2;
+        octx.strokeStyle = '#dc2626';
+        octx.strokeRect(rx, ry, rw, rh);
+        octx.restore();
+      } else if (isBrushEraser() && hoverCursor) {
+        octx.save();
+        octx.beginPath();
+        octx.arc(hoverCursor.x, hoverCursor.y, hoverCursor.d / 2, 0, Math.PI * 2);
+        octx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+        octx.fill();
+        octx.lineWidth = 1.5;
+        octx.strokeStyle = 'rgba(185, 28, 28, 0.65)';
+        octx.stroke();
+        octx.restore();
+      }
+      } catch {}
+      requestAnimationFrame(renderFrame);
+    }
+
+    // --- Real-time Voice Control (Gemini Live WS + Browser Web Speech API Fallback) ---
+    const voiceState = {
+      active: false,
+      mode: 'idle', // 'idle' | 'connecting' | 'live' | 'fallback'
+      voiceWs: null,
+      mediaStream: null,
+      audioCtx: null,
+      sourceNode: null,
+      workletNode: null,
+      scriptNode: null,
+      silentGain: null,
+      workletUrl: null,
+      speechRec: null,
+      toastTimer: null,
+      playbackCtx: null,
+      nextPlayTime: 0,
+      fallbackAttempted: false,
+    };
+
+    function showVoiceToast(text, kind = 'listening', autoHideMs = 0) {
+      if (voiceState.toastTimer) {
+        clearTimeout(voiceState.toastTimer);
+        voiceState.toastTimer = null;
+      }
+      if (!text) {
+        voiceToast.classList.remove('visible', 'listening', 'fallback', 'connecting', 'success', 'error');
+        return;
+      }
+      voiceToastText.textContent = text;
+      voiceToast.className = `voice-toast visible ${kind}`;
+      if (autoHideMs > 0) {
+        voiceState.toastTimer = setTimeout(() => {
+          voiceState.toastTimer = null;
+          if (!voiceState.active) {
+            voiceToast.classList.remove('visible');
+          } else if (voiceState.mode === 'live') {
+            voiceToastText.textContent = 'Đang nghe (Gemini Live)… nói tên mô hình hoặc tham số';
+            voiceToast.className = 'voice-toast visible listening';
+          } else if (voiceState.mode === 'fallback') {
+            voiceToastText.textContent = 'Đang nghe (chế độ dự phòng trình duyệt)…';
+            voiceToast.className = 'voice-toast visible fallback';
+          }
+        }, autoHideMs);
+      }
+    }
+
+    function setVoiceButtonState(mode) {
+      voiceState.mode = mode;
+      btnVoice.classList.toggle('connecting', mode === 'connecting');
+      btnVoice.classList.toggle('listening', mode === 'live');
+      btnVoice.classList.toggle('fallback', mode === 'fallback');
+      btnVoice.setAttribute('aria-pressed', String(mode !== 'idle'));
+      if (mode === 'connecting') btnVoiceLabel.textContent = 'Đang nối…';
+      else if (mode === 'live') btnVoiceLabel.textContent = 'Đang nghe';
+      else if (mode === 'fallback') btnVoiceLabel.textContent = 'Mic (dự phòng)';
+      else btnVoiceLabel.textContent = 'Giọng nói';
+    }
+
+    function downsampleToPcm16(float32, inputRate, targetRate = 16000) {
+      if (!float32 || !float32.length) return new Int16Array(0);
+      if (inputRate === targetRate) {
+        const out = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+          const s = clamp(float32[i], -1, 1);
+          out[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
+        }
+        return out;
+      }
+      const ratio = inputRate / targetRate;
+      const outLen = Math.max(1, Math.floor(float32.length / ratio));
+      const out = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const srcIdx = i * ratio;
+        const lo = Math.floor(srcIdx);
+        const hi = Math.min(float32.length - 1, lo + 1);
+        const frac = srcIdx - lo;
+        const sample = clamp(float32[lo] * (1 - frac) + float32[hi] * frac, -1, 1);
+        out[i] = sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff);
+      }
+      return out;
+    }
+
+    function playTtsPcm24k(base64Data, sampleRate = 24000) {
+      try {
+        const bin = atob(base64Data);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const samples = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+        if (!samples.length) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!voiceState.playbackCtx) voiceState.playbackCtx = new AC();
+        const actx = voiceState.playbackCtx;
+        const buf = actx.createBuffer(1, samples.length, sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) ch[i] = samples[i] / 0x8000;
+        const src = actx.createBufferSource();
+        src.buffer = buf;
+        src.connect(actx.destination);
+        const startAt = Math.max(actx.currentTime, voiceState.nextPlayTime || 0);
+        src.start(startAt);
+        voiceState.nextPlayTime = startAt + buf.duration;
+      } catch {}
+    }
+
+    function releaseAudioCapture() {
+      try { voiceState.workletNode && voiceState.workletNode.disconnect(); } catch {}
+      try { voiceState.scriptNode && voiceState.scriptNode.disconnect(); } catch {}
+      try { voiceState.sourceNode && voiceState.sourceNode.disconnect(); } catch {}
+      try { voiceState.silentGain && voiceState.silentGain.disconnect(); } catch {}
+      try { voiceState.audioCtx && voiceState.audioCtx.close(); } catch {}
+      if (voiceState.mediaStream) {
+        for (const tr of voiceState.mediaStream.getTracks()) {
+          try { tr.stop(); } catch {}
+        }
+      }
+      if (voiceState.workletUrl) {
+        try { URL.revokeObjectURL(voiceState.workletUrl); } catch {}
+      }
+      voiceState.workletNode = null;
+      voiceState.scriptNode = null;
+      voiceState.sourceNode = null;
+      voiceState.silentGain = null;
+      voiceState.audioCtx = null;
+      voiceState.mediaStream = null;
+      voiceState.workletUrl = null;
+    }
+
+    function stopVoiceControl(toastMsg = '', toastKind = 'listening', autoHideMs = 2200) {
+      voiceState.active = false;
+      if (voiceState.speechRec) {
+        const rec = voiceState.speechRec;
+        voiceState.speechRec = null;
+        try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.abort(); } catch {}
+      }
+      if (voiceState.voiceWs) {
+        const vws = voiceState.voiceWs;
+        voiceState.voiceWs = null;
+        try {
+          if (vws.readyState === WebSocket.OPEN) vws.send(JSON.stringify({ type: 'stop' }));
+        } catch {}
+        try { vws.close(); } catch {}
+      }
+      releaseAudioCapture();
+      setVoiceButtonState('idle');
+      if (toastMsg) showVoiceToast(toastMsg, toastKind, autoHideMs);
+      else showVoiceToast('', 'listening', 0);
+    }
+
+    function startBrowserSpeechFallback(reasonText) {
+      releaseAudioCapture();
+      if (voiceState.voiceWs) {
+        const vws = voiceState.voiceWs;
+        voiceState.voiceWs = null;
+        try { vws.close(); } catch {}
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        stopVoiceControl(
+          reasonText
+            ? `${reasonText} Trình duyệt này không hỗ trợ dự phòng Web Speech API.`
+            : 'Trình duyệt không hỗ trợ nhận giọng nói (hãy dùng Chrome hoặc Edge).',
+          'error',
+          5500
+        );
+        return;
+      }
+
+      voiceState.active = true;
+      setVoiceButtonState('fallback');
+      showVoiceToast(
+        reasonText
+          ? `${reasonText} Đang dùng chế độ dự phòng trình duyệt (vi-VN)…`
+          : 'Đang nghe (chế độ dự phòng trình duyệt vi-VN)…',
+        'fallback',
+        0
+      );
+
+      const rec = new SR();
+      rec.lang = 'vi-VN';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      voiceState.speechRec = rec;
+
+      let interimEmitTimer = null;
+      let lastInterimSent = '';
+
+      rec.onresult = (event) => {
+        if (!voiceState.active || voiceState.speechRec !== rec) return;
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const text = String((res[0] && res[0].transcript) || '').trim();
+          if (!text) continue;
+          if (res.isFinal) {
+            if (interimEmitTimer) { clearTimeout(interimEmitTimer); interimEmitTimer = null; }
+            lastInterimSent = '';
+            sendSync({ type: 'VOICE_UTTERANCE', text, isFinal: true, source: 'whiteboard' });
+            showVoiceToast(`Đã gửi sang bảng thông minh: "${text}"`, 'success', 3500);
+          } else {
+            interim += (interim ? ' ' : '') + text;
+          }
+        }
+        if (interim) {
+          showVoiceToast(`Đang nghe: "${interim}"`, 'fallback', 0);
+          if (interim.length >= 6 && interim !== lastInterimSent) {
+            if (interimEmitTimer) clearTimeout(interimEmitTimer);
+            const snap = interim;
+            interimEmitTimer = setTimeout(() => {
+              interimEmitTimer = null;
+              if (!voiceState.active || voiceState.speechRec !== rec) return;
+              lastInterimSent = snap;
+              sendSync({ type: 'VOICE_UTTERANCE', text: snap, isFinal: false, source: 'whiteboard' });
+            }, 180);
+          }
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (!voiceState.active || voiceState.speechRec !== rec) return;
+        const err = event && event.error;
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          stopVoiceControl('Chưa được cấp quyền micro — hãy cho phép Micro rồi bấm lại.', 'error', 5500);
+        } else if (err === 'audio-capture') {
+          stopVoiceControl('Không tìm thấy micro trên thiết bị này.', 'error', 5000);
+        } else if (err !== 'no-speech' && err !== 'aborted') {
+          showVoiceToast('Nhận giọng nói trình duyệt đang chập chờn, thử nói lại…', 'error', 3500);
+        }
+      };
+
+      rec.onend = () => {
+        if (voiceState.active && voiceState.speechRec === rec && voiceState.mode === 'fallback') {
+          setTimeout(() => {
+            if (voiceState.active && voiceState.speechRec === rec) {
+              try { rec.start(); } catch {}
+            }
+          }, 250);
+        }
+      };
+
+      try {
+        rec.start();
+      } catch {
+        stopVoiceControl('Không khởi động được nhận giọng nói trình duyệt.', 'error', 4500);
+      }
+    }
+
+    async function setupMicStreamer(targetWs) {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        throw Object.assign(new Error('Trình duyệt không hỗ trợ thu âm micro.'), { code: 'no-mic-api' });
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      if (!voiceState.active || voiceState.voiceWs !== targetWs) {
+        for (const tr of stream.getTracks()) tr.stop();
+        return;
+      }
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch {}
+      }
+      const sourceNode = audioCtx.createMediaStreamSource(stream);
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+
+      const CHUNK_SAMPLES = 640; // 40ms @ 16 kHz = 1280 bytes (ultra-low latency)
+      let pcmCarry = new Int16Array(0);
+
+      const pushFloatSamples = (float32) => {
+        if (!voiceState.active || !voiceState.voiceWs || voiceState.voiceWs.readyState !== WebSocket.OPEN) return;
+        const pcm = downsampleToPcm16(float32, audioCtx.sampleRate, 16000);
+        if (!pcm.length) return;
+        const merged = new Int16Array(pcmCarry.length + pcm.length);
+        merged.set(pcmCarry, 0);
+        merged.set(pcm, pcmCarry.length);
+        let offset = 0;
+        while (merged.length - offset >= CHUNK_SAMPLES) {
+          const slice = merged.slice(offset, offset + CHUNK_SAMPLES);
+          try {
+            voiceState.voiceWs.send(slice.buffer);
+          } catch {}
+          offset += CHUNK_SAMPLES;
+        }
+        pcmCarry = merged.slice(offset);
+      };
+
+      voiceState.mediaStream = stream;
+      voiceState.audioCtx = audioCtx;
+      voiceState.sourceNode = sourceNode;
+      voiceState.silentGain = silentGain;
+
+      // Prefer AudioWorklet; automatically fall back to ScriptProcessorNode (e.g., on file:// origins)
+      let workletAttached = false;
+      if (audioCtx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+        try {
+          const workletSrc = `
+            class JavisPcmProcessor extends AudioWorkletProcessor {
+              process(inputs) {
+                const input = inputs && inputs[0] && inputs[0][0];
+                if (input && input.length) {
+                  this.port.postMessage(new Float32Array(input));
+                }
+                return true;
+              }
+            }
+            registerProcessor('javis-pcm-processor', JavisPcmProcessor);
+          `;
+          const blob = new Blob([workletSrc], { type: 'application/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          voiceState.workletUrl = blobUrl;
+          await audioCtx.audioWorklet.addModule(blobUrl);
+          if (!voiceState.active || voiceState.voiceWs !== targetWs) return;
+          const workletNode = new AudioWorkletNode(audioCtx, 'javis-pcm-processor');
+          workletNode.port.onmessage = (ev) => {
+            if (ev.data && ev.data.length) pushFloatSamples(ev.data);
+          };
+          sourceNode.connect(workletNode);
+          workletNode.connect(silentGain);
+          silentGain.connect(audioCtx.destination);
+          voiceState.workletNode = workletNode;
+          workletAttached = true;
+        } catch {
+          workletAttached = false;
+        }
+      }
+
+      if (!workletAttached) {
+        const scriptNode = audioCtx.createScriptProcessor(4096, 1, 1);
+        scriptNode.onaudioprocess = (ev) => {
+          const ch0 = ev.inputBuffer.getChannelData(0);
+          if (ch0 && ch0.length) pushFloatSamples(ch0);
+        };
+        sourceNode.connect(scriptNode);
+        scriptNode.connect(silentGain);
+        silentGain.connect(audioCtx.destination);
+        voiceState.scriptNode = scriptNode;
+      }
+    }
+
+    function openVoiceLiveSocket(urls, idx = 0) {
+      if (!voiceState.active) return;
+      if (idx >= urls.length) {
+        startBrowserSpeechFallback('Không nối được Gemini Live.');
+        return;
+      }
+      const targetUrl = urls[idx];
+      let opened = false;
+      let ready = false;
+      let fallbackTriggered = false;
+      let vws;
+      try {
+        vws = new WebSocket(targetUrl);
+        vws.binaryType = 'arraybuffer';
+      } catch {
+        openVoiceLiveSocket(urls, idx + 1);
+        return;
+      }
+      voiceState.voiceWs = vws;
+
+      const connectTimeout = setTimeout(() => {
+        if (!opened && voiceState.voiceWs === vws) {
+          try { vws.close(); } catch {}
+        }
+      }, 3500);
+
+      vws.onopen = () => {
+        opened = true;
+        clearTimeout(connectTimeout);
+      };
+
+      vws.onmessage = async (ev) => {
+        if (!voiceState.active || voiceState.voiceWs !== vws) return;
+        let msg;
+        try { msg = JSON.parse(String(ev.data || '')); } catch { return; }
+
+        if (msg.type === 'ready') {
+          ready = true;
+          setVoiceButtonState('live');
+          showVoiceToast('Đang nghe (Gemini Live)… nói tên mô hình hoặc tham số', 'listening', 0);
+          try {
+            await setupMicStreamer(vws);
+          } catch (err) {
+            const name = err && err.name;
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+              stopVoiceControl('Chưa được cấp quyền micro — hãy bấm biểu tượng khóa cạnh URL để cho phép Micro.', 'error', 6000);
+            } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+              stopVoiceControl('Không tìm thấy micro trên thiết bị này.', 'error', 5000);
+            } else {
+              startBrowserSpeechFallback('Không mở được luồng thu âm trực tiếp.');
+            }
+          }
+          return;
+        }
+
+        if (msg.type === 'VOICE_TRANSCRIPT' && msg.speaker === 'user' && msg.text) {
+          showVoiceToast(`Đang nghe: "${msg.text}"`, 'listening', msg.isFinal ? 3500 : 0);
+          return;
+        }
+
+        if (msg.type === 'VOICE_STATUS' && msg.message) {
+          const kind = msg.status === 'command_sent' ? 'success' : (msg.status === 'reconnecting' ? 'connecting' : 'listening');
+          showVoiceToast(msg.message, kind, msg.status === 'command_sent' ? 4500 : 0);
+          return;
+        }
+
+        if (msg.type === 'VOICE_AUDIO' && msg.data) {
+          playTtsPcm24k(msg.data, msg.sampleRate || 24000);
+          return;
+        }
+
+        if (msg.type === 'VOICE_AUDIO_STOP') {
+          voiceState.nextPlayTime = 0;
+          return;
+        }
+
+        if (msg.type === 'error') {
+          const code = msg.code || 'upstream';
+          if ((code === 'not_configured' || code === 'upstream' || code === 'busy' || code === 'quota') && !voiceState.fallbackAttempted) {
+            voiceState.fallbackAttempted = true;
+            fallbackTriggered = true;
+            const label = code === 'not_configured'
+              ? 'Chưa cấu hình GEMINI_API_KEY cho Gemini Live.'
+              : (msg.message || 'Gemini Live tạm chưa sẵn sàng.');
+            startBrowserSpeechFallback(label);
+          } else {
+            stopVoiceControl(msg.message || 'Giọng nói gặp sự cố.', 'error', 5000);
+          }
+        }
+      };
+
+      vws.onerror = () => {
+        clearTimeout(connectTimeout);
+      };
+
+      vws.onclose = () => {
+        clearTimeout(connectTimeout);
+        if (!voiceState.active || voiceState.voiceWs !== vws || fallbackTriggered) return;
+        voiceState.voiceWs = null;
+        if (!opened) {
+          openVoiceLiveSocket(urls, idx + 1);
+        } else if (!ready && !voiceState.fallbackAttempted) {
+          voiceState.fallbackAttempted = true;
+          startBrowserSpeechFallback('Gemini Live chưa phản hồi.');
+        } else if (ready) {
+          stopVoiceControl('Đã dừng micro.', 'listening', 2000);
+        }
+      };
+    }
+
+    function toggleVoiceControl() {
+      if (voiceState.active) {
+        stopVoiceControl('Đã tắt micro.', 'listening', 1800);
+        return;
+      }
+      voiceState.active = true;
+      voiceState.fallbackAttempted = false;
+      setVoiceButtonState('connecting');
+      showVoiceToast('Đang kết nối micro Gemini Live…', 'connecting', 0);
+      openVoiceLiveSocket(buildVoiceLiveUrls(), 0);
+    }
+
+    btnPen.addEventListener('click', () => setTool('pen'));
+    btnEraserSmall.addEventListener('click', () => setTool('eraser_small'));
+    btnEraserLarge.addEventListener('click', () => setTool('eraser_large'));
+    btnEraseRegion.addEventListener('click', () => setTool('erase_region'));
+    btnClearAll.addEventListener('click', clearAllBoard);
+    btnVoice.addEventListener('click', toggleVoiceControl);
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('pointerleave', () => { if (activePointerId === null) hoverCursor = null; });
+    window.addEventListener('pointerup', (e) => { if (activePointers.has(e.pointerId)) onPointerUp(e); });
+    window.addEventListener('pointercancel', (e) => { if (activePointers.has(e.pointerId)) onPointerUp(e); });
+    window.addEventListener('blur', resetPointerState);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        clearAllBoard();
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'm' || e.key === 'M')) {
+        e.preventDefault();
+        toggleVoiceControl();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      if (voiceState.active) stopVoiceControl('', 'listening', 0);
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    requestAnimationFrame(renderFrame);
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Secrets & environment files (NEVER commit real API keys!)
+.env
+.env.*
+!.env.example
+.github/workflows/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Python / AI Engine
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.data/
+*.sqlite3
+*.db
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

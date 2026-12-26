@@ -1,0 +1,39 @@
+{
+  "token": "q4OTCDXXH0iOGq0gA0-vgb4zLodjYMdojo8kI_TASGE",
+  "classId": "3505c317189d7d38",
+  "hubClassId": "cc-3505c317189d7d38",
+  "lessonId": "37c3eeec8c701927",
+  "students": [
+    {
+      "id": "s-28ff827d",
+      "name": "Hoàng Lan Anh",
+      "loginCode": "X6VHY2"
+    },
+    {
+      "id": "s-ad79660f",
+      "name": "Nguyễn Minh",
+      "loginCode": "Z932V3"
+    },
+    {
+      "id": "s-30e4b487",
+      "name": "Lê An",
+      "loginCode": "3H5XUQ"
+    },
+    {
+      "id": "s-f4362453",
+      "name": "Trần Bảo",
+      "loginCode": "64R5CZ"
+    },
+    {
+      "id": "s-c8374e23",
+      "name": "Phạm Hà",
+      "loginCode": "Y46VDB"
+    },
+    {
+      "id": "s-34926ea5",
+      "name": "Đỗ Kha",
+      "loginCode": "A3DNVV"
+    }
+  ],
+  "parentToken": "iyZrH88mXNn95H2aWCTjQwow_e-sdG5YZnedOwTCmCI"
+}

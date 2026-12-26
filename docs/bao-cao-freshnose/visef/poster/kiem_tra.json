@@ -1,0 +1,74 @@
+{
+ "tam-trai": {
+  "blocks": [
+   {
+    "id": "b1",
+    "boxH": 33.5,
+    "usedH": 33.5,
+    "over": false
+   },
+   {
+    "id": "b2",
+    "boxH": 37.5,
+    "usedH": 37.5,
+    "over": false
+   },
+   {
+    "id": "b3",
+    "boxH": 20.6,
+    "usedH": 20.6,
+    "over": false
+   },
+   {
+    "id": "b4",
+    "boxH": 27.2,
+    "usedH": 27.2,
+    "over": false
+   }
+  ],
+  "imgPct": 16.6
+ },
+ "tam-trai_words": 250,
+ "tam-giua": {
+  "blocks": [
+   {
+    "id": "b5",
+    "boxH": 27.2,
+    "usedH": 27.2,
+    "over": false
+   },
+   {
+    "id": "b6",
+    "boxH": 42.2,
+    "usedH": 42.2,
+    "over": false
+   },
+   {
+    "id": "b7",
+    "boxH": 45.3,
+    "usedH": 45.3,
+    "over": false
+   }
+  ],
+  "imgPct": 23.6
+ },
+ "tam-giua_words": 319,
+ "tam-phai": {
+  "blocks": [
+   {
+    "id": "b8",
+    "boxH": 76.9,
+    "usedH": 76.9,
+    "over": false
+   },
+   {
+    "id": "b9",
+    "boxH": 40.1,
+    "usedH": 40.1,
+    "over": false
+   }
+  ],
+  "imgPct": 52.9
+ },
+ "tam-phai_words": 199
+}

@@ -1,0 +1,14 @@
+numpy
+matplotlib
+sympy
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+google-generativeai
+google-genai>=3.7.0
+pypdfium2>=4.30
+python-docx>=1.1
+opencv-python-headless>=4.8
+qrcode>=7.4
+websockets>=14

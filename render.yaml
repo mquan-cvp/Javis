@@ -1,0 +1,89 @@
+# Render Blueprint — máy chủ AI (FastAPI) của Socratic Vision Board.
+# Dùng: Render Dashboard → New → Blueprint → chọn repo này. Chi tiết: socratic-monorepo/DEPLOY.md
+services:
+  - type: web
+    name: socratic-ai-engine
+    runtime: python
+    # Singapore: gần Việt Nam nhất (độ trễ mỗi lời gọi thấp hơn hẳn so với Oregon/Frankfurt).
+    region: singapore
+    # free: ngủ sau 15 phút không có truy cập (xem DEPLOY.md mục "Giữ máy chủ luôn thức"). Muốn mượt như chạy cục bộ khi
+    # trình chiếu/thi thì nâng lên gói trả phí (starter trở lên) để không bị ngủ.
+    plan: free
+    rootDir: socratic-monorepo/services/ai-engine
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    # --timeout-keep-alive 75: lớn hơn thời gian giữ kết nối rảnh của bộ cân tải Render, nếu không kết nối giữ sống bị cắt giữa chừng và lời gọi kế tiếp trả 502.
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --timeout-keep-alive 75
+    healthCheckPath: /health
+    # disk:                     # cần gói trả phí; tệp ảnh trang/bài nộp nằm cạnh tệp CSDL hub (/var/data/assignments, /var/data/submissions)
+    #   name: socratic-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    autoDeploy: true
+    # Chỉ build lại khi mã máy chủ đổi (không build lại khi sửa tài liệu, video, giao diện).
+    buildFilter:
+      paths:
+        - socratic-monorepo/services/ai-engine/**
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      # Địa chỉ giao diện được phép gọi thẳng máy chủ (trình duyệt gọi Render, không qua Vercel). Nhiều địa chỉ ngăn bằng dấu phẩy,
+      # ví dụ: https://socratic-board.vercel.app,https://socratic-student.vercel.app. Không đặt = cho mọi nguồn (chỉ nên dùng khi thử).
+      - key: CORS_ORIGINS
+        sync: false
+      # Địa chỉ xem trước của Vercel đổi theo từng nhánh/lần deploy; cho phép mọi tên miền *.vercel.app của bạn (siết lại nếu cần).
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://.*\.vercel\.app$
+      # Số lời gọi AI tốn khóa máy chủ cho phép mỗi phút trên mỗi địa chỉ IP (lời gọi dùng khóa riêng của người dùng không bị tính).
+      - key: RATE_LIMIT_PER_MIN
+        value: "90"
+      # Khóa ký phiên đăng nhập của hub (giáo viên, học sinh, bảng). BẮT BUỘC ở production: thiếu hoặc < 32 ký tự thì mọi
+      # /api/v1/hub/* (giáo án, kho học liệu, bài tập, chấm bài, app học sinh) trả 503 hub_secret_not_configured. Render tự sinh.
+      # Đổi giá trị này = mọi người phải đăng nhập lại.
+      - key: STUDENT_CONTEXT_SECRET
+        generateValue: true
+      # Bảo vệ dữ liệu học sinh: ảnh vở tự xóa sau số ngày này (điểm, lời giải giữ lại). AI đọc bài làm mặc định TẮT ở production,
+      # giáo viên bật cho từng lớp ở trang Quyền riêng tư sau khi có đồng ý (đặt AI_STUDENT_DATA_DEFAULT=on để bật sẵn cho mọi lớp).
+      - key: PHOTO_RETENTION_DAYS
+        value: "180"
+      # Địa chỉ app học sinh: mã QR / đường dẫn giao bài (`/a/<mã>`) trỏ về đây. Ví dụ https://socratic-student.vercel.app
+      - key: STUDENT_APP_URL
+        sync: false
+      # ---- Lưu dữ liệu bền (tài khoản giáo viên, giáo án, kho tài nguyên, bài nộp, ảnh vở). Gói Free KHÔNG có đĩa bền:
+      # mỗi lần máy chủ ngủ dậy / deploy lại, dữ liệu này MẤT. Dùng thật: nâng gói (starter trở lên), bỏ dấu # ở khối `disk`
+      # bên dưới và ở hai biến đường dẫn. Xem DEPLOY.md mục "Dữ liệu bền".
+      # - key: SOCRATIC_DB_PATH
+      #   value: /var/data/console.db
+      # - key: STUDENT_CONTEXT_DB
+      #   value: /var/data/student_context.sqlite3
+      # Mã giáo viên vào bảng (6 chữ số) cho tài khoản demo: bảng web hỏi mã trước khi mở. Máy chủ tự tạo tài khoản co_minhanh
+      # (mật khẩu DEMO_TEACHER_PASSWORD, mặc định Demo-2026-kesach) gắn mã này mỗi lần khởi động.
+      # Mã demo ai biết cũng mở được tài khoản mẫu: trường dùng thật thì XÓA biến này (giáo viên tự tạo mã ở trang quản lý).
+      - key: DEMO_BOARD_CODE
+        value: "000000"
+      - key: DEMO_TEACHER_PASSWORD
+        sync: false
+      # Khóa quản trị để ghi khóa AI qua API (mặc định tắt trên bản công khai). Render tự sinh giá trị ngẫu nhiên.
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # AI (Vision, hỏi đáp, gia sư): bể khóa Gemini trước, OpenRouter dự phòng. `openrouter` = chỉ OpenRouter, `gemini` = chỉ Gemini.
+      - key: VISION_PROVIDER
+        value: auto
+      # Số lượt gọi tối đa mỗi phút cho MỖI khóa Gemini: đặt thấp hơn hạn mức thật để không chạm 429; hết lượt thì sang khóa khác rồi OpenRouter.
+      - key: GEMINI_RPM_PER_KEY
+        value: "8"
+      # Khóa AI. Không ghi vào tệp: nhập tay trong Dashboard sau khi Blueprint tạo dịch vụ.
+      # Nhiều khóa ngăn bằng dấu phẩy; mỗi khóa từ MỘT DỰ ÁN GOOGLE KHÁC NHAU (hạn mức tính theo dự án).
+      - key: OPENROUTER_API_KEYS
+        sync: false
+      # Tùy chọn: ghi đè danh sách model Vision (ngăn bằng dấu phẩy, model đầu được thử trước).
+      # Mặc định: google/gemini-2.5-flash, google/gemini-2.5-flash-lite, qwen/qwen3-vl-30b-a3b-instruct, openai/gpt-4o-mini, google/gemma-4-31b-it:free
+      - key: OPENROUTER_VISION_MODELS
+        sync: false
+      - key: GEMINI_API_KEYS
+        sync: false
+      # Nhận giọng nói chuyên dụng (Soniox) cho "nói → trực quan": khóa chỉ nằm ở máy chủ này, bảng nối qua WebSocket /ws/stt.
+      # Không đặt = bảng dùng nhận giọng của trình duyệt. Nhập tay trong Dashboard. Trần chi phí: STT_MAX_CONCURRENT, STT_MAX_SESSION_S, STT_DAILY_MINUTES.
+      - key: SONIOX_API_KEY
+        sync: false

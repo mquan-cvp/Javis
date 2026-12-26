@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import 'katex/dist/katex.min.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F8F7F4;
+  --foreground: #18181B;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #F8F7F4;
+  color: #18181B;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-serif {
+  font-family: 'Newsreader', Georgia, Cambria, serif;
+}
+
+.font-display {
+  font-family: 'Instrument Serif', 'Newsreader', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.font-sans {
+  font-family: 'Plus Jakarta Sans', Inter, -apple-system, sans-serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-feature-settings: 'tnum' on, 'lnum' on;
+}
+
+/* KaTeX Typography Styling for Editorial Daylight */
+.katex {
+  font-size: 1.05em;
+  text-rendering: geometricPrecision;
+  color: inherit;
+}
+
+.katex-display {
+  margin: 0.35em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.katex .base {
+  line-height: normal;
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+   Hologram gọn: mô phỏng như nét vẽ trực tiếp trên bảng, không thẻ nền dày (áp cho mọi template).
+   Chỉ nhắm vào khung chứa lớn (div/svg/table), không động tới nút, ô nhập, thanh trượt.
+   --------------------------------------------------------------------------------------------- */
+.holo-clean [data-testid="engine-canvas-container"] { padding: 0; }
+.holo-clean [data-testid="engine-canvas-container"] > div { width: 100%; }
+.holo-clean [data-testid="engine-canvas-container"] div.bg-white,
+.holo-clean [data-testid="engine-canvas-container"] svg.bg-white,
+.holo-clean [data-testid="engine-canvas-container"] table.bg-white,
+.holo-clean [data-testid="engine-canvas-container"] [class*="bg-[#F4F3EE]"],
+.holo-clean [data-testid="engine-canvas-container"] [class*="bg-[#F8F7F4]"],
+.holo-clean [data-testid="engine-canvas-container"] [class*="bg-[#FCFBF9]"],
+.holo-clean [data-testid="engine-canvas-container"] div.bg-stone-50,
+.holo-clean [data-testid="engine-canvas-container"] div.bg-stone-100 {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.holo-clean [data-testid="engine-canvas-container"] [class*="border-[#E"],
+.holo-clean [data-testid="engine-canvas-container"] [class*="border-[#D"] {
+  border-color: rgba(120, 113, 108, 0.16) !important;
+}
+.holo-clean [data-testid="engine-canvas-container"] [class*="p-4"],
+.holo-clean [data-testid="engine-canvas-container"] [class*="px-4"] { padding-left: 0.5rem; padding-right: 0.5rem; }
+.holo-clean [data-testid="engine-canvas-container"] p.text-\[11px\],
+.holo-clean [data-testid="engine-canvas-container"] p.text-xs { opacity: 0.85; }
