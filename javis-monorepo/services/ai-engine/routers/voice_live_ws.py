@@ -63,6 +63,13 @@ _BASE_STEM_TERMS: List[str] = [
     "quang hợp", "nguyên phân", "giảm phân", "nhiễm sắc thể", "định luật Mendel", "ADN", "ARN",
     "phương trình hóa học", "phản ứng oxi hóa khử", "axit", "bazơ", "muối", "pH", "tốc độ phản ứng",
     "đồ thị hàm số", "parabol", "hình chóp", "hình lăng trụ", "đạo hàm", "tích phân",
+    "tam giác", "tam giác vuông", "tam giác cân", "tam giác đều", "tứ giác",
+    "hình vuông", "hình chữ nhật", "hình bình hành", "hình thoi",
+    "hình thang", "hình thang vuông", "hình thang cân", "tứ diện",
+    "đường tròn", "bán kính", "đường kính", "dây cung", "tiếp tuyến", "tiếp điểm", "cát tuyến",
+    "trung điểm", "đường cao", "đường trung tuyến", "đường phân giác", "đường trung trực",
+    "trọng tâm", "trực tâm", "giao điểm", "vuông góc", "song song", "hình chiếu",
+    "nội tiếp", "ngoại tiếp",
     "Javis", "chuyển sang 3D", "về 2D", "tắt mô hình", "xóa hết bảng", "hoàn tác",
 ]
 

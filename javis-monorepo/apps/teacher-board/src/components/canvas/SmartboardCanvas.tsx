@@ -3523,6 +3523,45 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
   };
   // Dựng hình học từ lời nói (hỗ trợ cả vẽ hình mới lẫn nối tiếp từng bước vào hình đang có trên bảng, vd: "D là trung điểm của AB")
   const tryVoiceGeometry = (text: string): boolean => {
+    const latestGeo = [...strokesRef.current].reverse().find((s) => s.shape?.geo?.source);
+
+    const tryMergeIntoLatest = (): boolean => {
+      if (!latestGeo?.shape?.geo?.source) return false;
+      const prevScene = latestGeo.shape.geo.scene;
+      const combined = `${latestGeo.shape.geo.source}; ${text}`;
+      const merged = parseRichestGeometry([combined]);
+      if (!merged) return false;
+      const addedSomething =
+        Object.keys(merged.scene.pts).length > Object.keys(prevScene.pts).length ||
+        merged.scene.edges.length > prevScene.edges.length ||
+        merged.scene.aux.length > prevScene.aux.length ||
+        merged.scene.parts.length > prevScene.parts.length ||
+        (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0);
+      if (!addedSomething) return false;
+      setActiveBlueprint(null);
+      insertGeoFigure(
+        merged.scene,
+        merged.scene.parts.length - 1,
+        combined,
+        latestGeo.shape.geo.origin,
+        new Set([latestGeo.id])
+      );
+      setFormulaInput('');
+      return true;
+    };
+
+    // Nếu trên bảng đang có hình học và câu nói mới tham chiếu đỉnh có sẵn của hình đó (vd: "Vẽ đường tròn đường kính AH")
+    // mà không mở đầu bằng tên đa giác/khối độc lập mới → ưu tiên ghép nối tiếp vào hình hiện tại trước.
+    if (latestGeo?.shape?.geo?.source) {
+      const existingPts = Object.keys(latestGeo.shape.geo.scene.pts).filter((n) => !n.startsWith('#'));
+      const startsNewBasePolygon = /^\s*(?:cho\s+|vẽ\s+)?(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ)\b/iu.test(text);
+      const upperTokens = new Set((text.match(/[A-Z]'?/g) ?? []));
+      const referencesExisting = existingPts.some((pt) => upperTokens.has(pt));
+      if (!startsNewBasePolygon && referencesExisting && tryMergeIntoLatest()) {
+        return true;
+      }
+    }
+
     const direct = parseRichestGeometry([text]);
     if (direct) {
       setActiveBlueprint(null);
@@ -3540,33 +3579,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
     // Nếu câu nói là mệnh đề bổ sung ("D là trung điểm của AB", "nối D với E", "kẻ phân giác AD"...)
     // → ghép nối tiếp vào hình học gần nhất đang có trên bảng và cập nhật ngay tại chỗ!
-    const latestGeo = [...strokesRef.current].reverse().find((s) => s.shape?.geo?.source);
-    if (latestGeo?.shape?.geo?.source) {
-      const prevScene = latestGeo.shape.geo.scene;
-      const combined = `${latestGeo.shape.geo.source}; ${text}`;
-      const merged = parseRichestGeometry([combined]);
-      if (merged) {
-        const addedSomething =
-          Object.keys(merged.scene.pts).length > Object.keys(prevScene.pts).length ||
-          merged.scene.edges.length > prevScene.edges.length ||
-          merged.scene.aux.length > prevScene.aux.length ||
-          merged.scene.parts.length > prevScene.parts.length ||
-          (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0);
-        if (addedSomething) {
-          setActiveBlueprint(null);
-          insertGeoFigure(
-            merged.scene,
-            merged.scene.parts.length - 1,
-            combined,
-            latestGeo.shape.geo.origin,
-            new Set([latestGeo.id])
-          );
-          setFormulaInput('');
-          return true;
-        }
-      }
-    }
-    return false;
+    return tryMergeIntoLatest();
   };
 
   // Nói → dựng mô hình ngay lúc nói (đòn bẩy…): xem utils/voice/voiceBuild.ts. Lời không phải mô hình đi đường cũ: hỏi đáp hoặc Trực quan.

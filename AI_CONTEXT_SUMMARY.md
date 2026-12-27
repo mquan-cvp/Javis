@@ -68,3 +68,4 @@
 - **Kiểm thử tự động (tất cả đang xanh):**
   - Backend: `python -m pytest tests/test_voice_live_ws.py tests/test_stt_ws.py tests/test_javis_pipeline_m1_m7.py` (**33/33 passed**)
   - Frontend: `npx vitest run --pool=threads --maxWorkers=1 --testTimeout=20000 src/__tests__/voiceWhiteboardSync.test.tsx src/__tests__/voiceColloquial.test.ts src/__tests__/voiceCanvasLever.test.tsx src/__tests__/presetRegistry.test.tsx` + `npx tsc --noEmit` (**0 lỗi**)
+

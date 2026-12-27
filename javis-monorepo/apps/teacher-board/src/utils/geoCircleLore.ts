@@ -175,17 +175,34 @@ export function runCircleLore(api: LoreApi, sentences: string[], st: State): num
           if (!q) api.bind(c, X);
         }
       };
+      const re1Multi = new RegExp(String.raw`(?<![\p{L}A-Z'])((?:[A-Z]'?\s*(?:,|và)\s*)+[A-Z]'?)\s*(?:là\s*(?:các\s*|hai\s*|ba\s*)?điểm\s*)?(?:bất\s*kì\s*|bất\s*kỳ\s*|tùy\s*ý\s*)?(?:thuộc|nằm\s*trên|trên)\s*${ARC}`, 'u');
+      if ((r = re1Multi.exec(s)) && !/tiếp tuyến|tia\s*[A-Z]x|[A-Z]x\b/.test(r[0])) {
+        for (const nm of r[1].match(/[A-Z]'?/g) ?? []) {
+          if (!has(nm)) place(nm, r, 2);
+        }
+      }
       const re1 = new RegExp(String.raw`(?<![\p{L}A-Z'])([A-Z]'?)\s*(?:là\s*(?:một\s*)?điểm\s*)?(?:bất\s*kì\s*|bất\s*kỳ\s*|tùy\s*ý\s*)?(?:thuộc|nằm\s*trên|trên)\s*${ARC}`, 'u');
       if ((r = re1.exec(s)) && !/tiếp tuyến|tia\s*[A-Z]x|[A-Z]x\b/.test(r[0]) && !has(r[1]) && !/^(?:tiếp|đường|nửa|cung|dây|cạnh)/.test(r[1])) place(r[1], r, 2);
-      const re2 = new RegExp(String.raw`(?:Trên|trên)\s*${ARC}\s*(?:\([^)]*\)\s*)?[^.;]*?(?:lấy|chọn)\s*(?:điểm\s*)?([A-Z]'?)`, 'u');
-      if ((r = re2.exec(s)) && !has(r[5])) place(r[5], r, 1);
+      const re2 = new RegExp(String.raw`(?:Trên|trên)\s*${ARC}\s*(?:\([^)]*\)\s*)?[^.;]*?(?:lấy|chọn)\s*(?:(?:hai|ba|2|3|các)\s*)?(?:điểm\s*)?((?:[A-Z]'?\s*(?:,|và)\s*)*[A-Z]'?)(?![A-Za-z'])`, 'u');
+      if ((r = re2.exec(s))) {
+        for (const nm of r[5].match(/[A-Z]'?/g) ?? []) {
+          if (!has(nm)) place(nm, r, 1);
+        }
+      }
     }
 
-    // ---- "C ∈ (O)", "C thuộc (O)": điểm trên đường tròn
-    if (c && oP && (r = /(?<![\p{L}A-Z'])([A-Z]'?)\s*thuộc\s*\(\s*[A-Z]'?\s*(?:[;,][^)]*)?\)/u.exec(s)) && !has(r[1]) && !tanPts.has(r[1]) && !diaEnds.has(r[1])) {
-      const a = deg(SLOT_FULL[st.slot++ % SLOT_FULL.length]);
-      mk(r[1], onC({...c, center: oP}, a), `${r[1]} thuộc đường tròn`);
-      if (has(r[1])) markLoose(r[1]);
+    // ---- "C ∈ (O)", "C thuộc (O)", "A, B thuộc (O)": điểm trên đường tròn
+    if (c && oP && (r = /(?<![\p{L}A-Z'])((?:[A-Z]'?\s*(?:,|và)\s*)*[A-Z]'?)\s*thuộc\s*\(\s*[A-Z]'?\s*(?:[;,][^)]*)?\)/u.exec(s))) {
+      for (const nm of r[1].match(/[A-Z]'?/g) ?? []) {
+        if (!has(nm) && !tanPts.has(nm) && !diaEnds.has(nm)) {
+          const a = deg(SLOT_FULL[st.slot++ % SLOT_FULL.length]);
+          mk(nm, onC({...c, center: oP}, a), `${nm} thuộc đường tròn`);
+          if (has(nm)) {
+            markLoose(nm);
+            if (!api.onCircle(c)) api.bind(c, nm);
+          }
+        }
+      }
     }
 
     // ---- "bán kính CO vuông góc với AB": C là đầu mút bán kính vuông góc đường kính AB (O là tâm)
@@ -528,24 +545,22 @@ export function runCircleLore(api: LoreApi, sentences: string[], st: State): num
     }
 
     // ---- một tiếp tuyến kẻ từ điểm ngoài: "kẻ tiếp tuyến DE với nửa đường tròn (O) (E là tiếp điểm)"
-    for (const r of c && o && oP ? s.matchAll(/tiếp tuyến\s*(?:thứ\s*(?:hai|2)\s*)?([A-Z]'?)([A-Z]'?)(?=\s*(?:với|của|tới|\(|,|;|$))/gu) : []) {
+    for (const r of c && o && oP ? s.matchAll(/tiếp tuyến\s*(?:thứ\s*(?:hai|2)\s*)?([A-Z]'?)([A-Z]'?)(?=\s*(?:với|của|tới|đến|\(|,|;|$))/gu) : []) {
       if (!c || !o || !oP || !has(r[1]) || has(r[2]) || !(len(sub(P(r[1])!, oP)) > c.r * 1.01)) continue;
-      const q = api.onCircle(c);
-      if (q) {
-        const pick = (w: 1 | -1): V3 => {
-          const dd = len(sub(P(r[1])!, oP));
-          const u = norm(sub(P(r[1])!, oP));
-          const al = Math.acos(c.r / dd);
-          const v: V3 = [-u[1], u[0], 0];
-          return add(oP, mul(add(mul(u, Math.cos(al)), mul(v, w * Math.sin(al))), c.r));
-        };
-        const w: 1 | -1 = (() => {
-          const p1 = pick(1);
-          return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'T'].some((n) => has(n) && len(sub(P(n)!, p1)) < 1e-6) ? -1 : 1;
-        })();
-        mk(r[2], pick(w), `${r[2]} là tiếp điểm của tiếp tuyến kẻ từ ${r[1]}`, {k: 'tan', p: r[1], o, q, w});
-        if (has(r[2])) addAux(r[1], r[2]);
-      }
+      const { q, r: rr } = rad(c);
+      const pick = (w: 1 | -1): V3 => {
+        const dd = len(sub(P(r[1])!, oP));
+        const u = norm(sub(P(r[1])!, oP));
+        const al = Math.acos(c.r / dd);
+        const v: V3 = [-u[1], u[0], 0];
+        return add(oP, mul(add(mul(u, Math.cos(al)), mul(v, w * Math.sin(al))), c.r));
+      };
+      const w: 1 | -1 = (() => {
+        const p1 = pick(1);
+        return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'T'].some((n) => has(n) && len(sub(P(n)!, p1)) < 1e-6) ? -1 : 1;
+      })();
+      mk(r[2], pick(w), `${r[2]} là tiếp điểm của tiếp tuyến kẻ từ ${r[1]}`, {k: 'tan', p: r[1], o, q, r: rr, w});
+      if (has(r[2])) addAux(r[1], r[2]);
     }
 
     // ---- đường vuông góc cắt đường tròn: "Kẻ KM vuông góc AB cắt AB tại M, cắt đường tròn (O) tại N" (N ở bên kia AB so với K)

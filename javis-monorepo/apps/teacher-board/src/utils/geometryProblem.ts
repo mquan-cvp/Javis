@@ -190,8 +190,93 @@ export function upperPointNames(t: string): string {
   });
 }
 
+const SPOKEN_LETTER_MAP: Record<string, string> = {
+  hát: 'H', bê: 'B', xê: 'C', sê: 'C', đê: 'D', ép: 'F',
+  giê: 'G', gờ: 'G', mờ: 'M', nờ: 'N', pê: 'P', tê: 'T', ô: 'O',
+};
+const SPOKEN_SEQ_MAP: Record<string, string> = {
+  ...SPOKEN_LETTER_MAP,
+  ca: 'K', quy: 'Q', ết: 'S', ích: 'X',
+};
+const spokenToLetter = (w: string): string | null => {
+  if (/^[a-zA-Z]$/.test(w)) return w.toUpperCase();
+  return SPOKEN_SEQ_MAP[w.toLowerCase()] ?? null;
+};
+const SPOKEN_TOK = '(?:hát|bê|xê|sê|đê|ép|giê|gờ|ca|mờ|nờ|pê|quy|ết|tê|ích|ô|[a-zA-Z])';
+
+/**
+ * Chuẩn hóa lỗi nhận dạng giọng nói tiếng Việt (STT) cho thuật ngữ hình học và tên đỉnh/đoạn bị tách chữ:
+ * - Nhầm phụ âm/vần vùng miền: zông/dông/vông/guông → vuông, chung điểm → trung điểm, đường kao → đường cao,
+ *   tiếp tiến → tiếp tuyến, song xong/xong xong → song song, phân dác/rác → phân giác.
+ * - Đọc tên chữ cái bằng tiếng Việt sau từ chỉ điểm ("tại hát" → "tại H", "gọi mờ" → "gọi M").
+ * - Đánh vần tách chữ cái / đọc tên chữ cái cho đa giác & đoạn thẳng ("tam giác a b c" → "tam giác ABC",
+ *   "trung điểm bê xê" → "trung điểm BC", "cắt b c tại hát" → "cắt BC tại H", "vuông tại a" → "vuông tại A").
+ */
+function normalizeVoiceStt(t0: string): string {
+  let t = t0;
+  // 1. Nhầm âm thuật ngữ hình học (STT tiếng Việt)
+  t = t.replace(/(?<![\p{L}])(?:zông|dông|vông|guông|zong|dong|vong|guong)(?=\s+(?:tại|ở|góc|cân|với)(?![\p{L}]))/giu, 'vuông');
+  t = t.replace(/(?<=(?:tam giác|hình thang|hình)(?:\s+[A-Za-z]{3,4})?\s+)(?:zông|dông|vông|guông)(?![\p{L}])/giu, 'vuông');
+  t = t.replace(/(?<![\p{L}])(?:chung|trun)\s+đi[ểeêéèẻẽẹ]m(?![\p{L}])/giu, 'trung điểm');
+  t = t.replace(/(?<![\p{L}])chung\s+(tuyến|trực)(?![\p{L}])/giu, 'trung $1');
+  t = t.replace(/(?<![\p{L}])đường\s+(?:kao|cau|cáo)(?![\p{L}])/giu, 'đường cao');
+  t = t.replace(/(?<![\p{L}])ti[ếeê]p\s+(?:ti[ếeê]n|tuy[ềeê]n|tuy[ếeê]t)(?![\p{L}])/giu, 'tiếp tuyến');
+  t = t.replace(/(?<![\p{L}])(?:song\s+xong|xong\s+xong|xong\s+song)(?![\p{L}])/giu, 'song song');
+  t = t.replace(/(?<![\p{L}])phân\s+(?:dác|rác|xác)(?![\p{L}])/giu, 'phân giác');
+  t = t.replace(/(?<![\p{L}])bánh\s+kính(?![\p{L}])/giu, 'bán kính');
+
+  // 2. Tên chữ cái đọc bằng tiếng Việt ở vị trí chỉ định điểm ("tại hát" → "tại H", "gọi mờ là..." → "gọi M là...")
+  t = t.replace(
+    /(?<=(?:tại|ở|điểm|đỉnh|tâm|gọi|lấy|từ|qua|nối)\s+)(hát|bê|xê|sê|đê|ép|giê|gờ|mờ|nờ|pê|tê|ô)(?=\s*(?:$|[,.;:!?]|(?:là|thuộc|nằm|cắt|và|với|vuông|song|sao|kẻ|vẽ)(?![\p{L}])))/giu,
+    (_m, w: string) => SPOKEN_LETTER_MAP[w.toLowerCase()] ?? w,
+  );
+
+  // 3. Tên đa giác bị tách từng chữ cái hoặc đọc bằng tiếng Việt ("tam giác a b c" / "tam giác a bê xê" → "tam giác ABC")
+  t = t.replace(
+    new RegExp(
+      `(?<=(?:tứ giác|hình vuông|hình chữ nhật|hình bình hành|hình thoi|hình thang(?:\\s+(?:vuông|cân))?)\\s+(?:(?:vuông|cân|đều)\\s+)?)(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})(?=\\s*(?:$|[,.;:!?]|[\\p{L}]))`,
+      'giu',
+    ),
+    (m, a: string, b: string, c: string, d: string) => {
+      const ls = [a, b, c, d].map(spokenToLetter);
+      return ls.every(Boolean) && new Set(ls).size === 4 ? ls.join('') : m;
+    },
+  );
+  t = t.replace(
+    new RegExp(
+      `(?<=tam giác\\s+(?:(?:vuông cân|vuông|cân|đều|nhọn|tù)\\s+)?)(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})(?=\\s*(?:$|[,.;:!?]|[\\p{L}]))`,
+      'giu',
+    ),
+    (m, a: string, b: string, c: string) => {
+      const ls = [a, b, c].map(spokenToLetter);
+      return ls.every(Boolean) && new Set(ls).size === 3 ? ls.join('') : m;
+    },
+  );
+
+  // 4. Tên đoạn thẳng 2 chữ cái bị tách hoặc đọc bằng tiếng Việt ("cắt b c tại H" / "trung điểm bê xê" → "BC")
+  t = t.replace(
+    new RegExp(
+      `(?<=(?:cắt|cạnh|đoạn(?:\\s+thẳng)?|đường(?:\\s+(?:thẳng|cao|kính|chéo))?|trung\\s+(?:điểm|trực)(?:\\s+của)?|trung\\s+tuyến|phân\\s+giác|tiếp\\s+tuyến|vuông\\s+góc(?:\\s+với)?|song\\s+song(?:\\s+với)?|nối|dây(?:\\s+cung)?|tia|của|với|trên|lên|xuống)\\s+)(${SPOKEN_TOK})\\s+(${SPOKEN_TOK})(?=\\s*(?:$|[,.;:!?]|(?:tại|ở|là|cắt|và|với|vuông|song|sao|bằng|=)(?![\\p{L}])))`,
+      'giu',
+    ),
+    (m, a: string, b: string) => {
+      const la = spokenToLetter(a);
+      const lb = spokenToLetter(b);
+      return la && lb && la !== lb ? `${la}${lb}` : m;
+    },
+  );
+
+  // 5. Chữ cái thường đơn lẻ ở vị trí chỉ định điểm ("vuông tại a" khi tên hình đã viết hoa)
+  t = t.replace(
+    /(?<=(?:tại|ở|từ|qua|tâm|điểm|đỉnh)\s+)([a-z])(?=\s*(?:$|[,.;:!?]|(?:là|thuộc|nằm|cắt|và|với|vuông|song|sao|kẻ|vẽ)(?![\p{L}])))/gu,
+    (_m, a: string) => a.toUpperCase(),
+  );
+
+  return t;
+}
+
 export function normalizeProblem(raw: string, lineCtx: LineCtx = newLineCtx()): string {
-  let t = raw || '';
+  let t = normalizeVoiceStt(raw || '');
   // LaTeX của bộ nhận dạng chữ viết tay: "\mathrm{tam\ giác}", "\triangle{ABC}", khoảng trắng "\ ", "\,", "\;", "\quad"
   t = t.replace(/\\(?:mathrm|textrm|mathit|textit|mbox|operatorname)\s*\{([^{}]*)\}/g, ' $1 ').replace(/\\(?:triangle|Delta)\s*\{\s*([^{}]*?)\s*\}/g, '\\triangle $1');
   t = t.replace(/\\(?:quad|qquad)(?![a-z])|(?<!\\)\\[ ,;:!](?!\\)/g, ' ');
@@ -1543,9 +1628,17 @@ function buildFigure(text: string, notes: string[]): Model | null {
   }
 
   // ---- đề chỉ có đường tròn hoặc đoạn thẳng: "Cho đường tròn (O; R)", "nửa đường tròn tâm O đường kính AB", "Cho đoạn thẳng AB = 6 cm"
-  const circ =
+  const circRaw =
     /(?:đường tròn|nửa)\s*(?:tâm\s*(?:\(\s*([A-Z]'?)\s*[^)]*\)|([A-Z]'?)(?![A-Za-z']))|\(\s*([A-Z]'?)\s*(?:[;,]\s*(?:R\s*=\s*)?[\dR.,√a/*+-]*\s*)?\))/u.exec(text) ??
     (/đường tròn|cát tuyến|tiếp tuyến|dây|đường kính|bán kính/.test(text) || /^\s*(?:cho\s*)?\(\s*[A-Z]'?\s*[;,)]/iu.test(text) ? /(?<![A-Za-z'])\(\s*([A-Z])\s*(?:[;,]\s*(?:[Rr]\s*=\s*)?[\dRr.,√a/*+-]*\s*)?\)/u.exec(text) : null);
+  // Mệnh đề nối tiếp chỉ tham chiếu đường tròn đã có ("Lấy điểm A nằm ngoài đường tròn (O)", "Kẻ tiếp tuyến AB với đường tròn (O)")
+  // không phải đề mới dựng đường tròn độc lập → trả null để tryVoiceGeometry ghép vào cảnh đang có.
+  const circ =
+    circRaw &&
+    /(?:nằm\s+ngoài|bên\s+ngoài|ngoài|thuộc|nằm\s+trên|trên|với|của|cắt|tới|tiếp\s+xúc(?:\s+với)?)\s*$/iu.test(text.slice(0, circRaw.index)) &&
+    !/bán kính|đường kính|\(\s*[A-Z]'?\s*[;,]/iu.test(text)
+      ? null
+      : circRaw;
   const seg = /đoạn(?: thẳng)?\s*([A-Z]'?)([A-Z]'?)(?![A-Za-z'])/u.exec(text);
   const hasCoords = parseCoords(text).size >= 2; // có tọa độ thì để nhánh tọa độ xử lý
   /** độ dài vẽ một tia gốc O: đủ dài cho mọi điểm cho bằng số trên nó ("OA = 3cm, OB = 5cm") */
@@ -1589,7 +1682,9 @@ function buildFigure(text: string, notes: string[]): Model | null {
       /(?:đường tròn|nửa)\s*(?:tâm\s*)?(?:\(\s*[A-Z]'?\s*(?:[;,][^)]*)?\)|[A-Z]'?)\s*,?\s*(?:có\s*)?(?:bán kính\s*[^,.;]*?\s*)?đường kính\s*([A-Z]'?)([A-Z]'?)(?![A-Za-z'])/u.exec(text) ??
       /(?:đường tròn|nửa)\s*(?:tâm\s*)?(?:\(\s*[A-Z]'?\s*(?:[;,][^)]*)?\)|[A-Z]'?)\s*,?\s*bán kính\s*([A-Z]'?)([A-Z]'?)\s*=\s*2\s*[Rr](?![\p{L}])/u.exec(text) ??
       /(?:^|[:.;]\s*)(?:[Cc]ho\s*)?\(\s*[A-Z]'?\s*(?:[;,][^)]*)?\)\s*,?\s*đường kính\s*([A-Z]'?)([A-Z]'?)(?![A-Za-z'])/u.exec(text);
-    const rm = /(?:bán kính|(?<![A-Za-z])R)\s*=\s*([\d.,√a/()*+-]+)/u.exec(text) ?? new RegExp(`\\(\\s*${O}\\s*[;,]\\s*(\\d+(?:[.,]\\d+)?)\\s*\\)`, 'u').exec(text);
+    const rm =
+      /(?:bán kính\s*(?:R\s*)?(?:=\s*)?|(?<![A-Za-z])R\s*=\s*)([\d.,√a/()*+-]+)/u.exec(text) ??
+      new RegExp(`\\(\\s*${O}\\s*[;,]\\s*(\\d+(?:[.,]\\d+)?)\\s*\\)`, 'u').exec(text);
     const R = (rm ? evalLength(rm[1].replace(/[.,]+$/, '')) : null) ?? (dia ? (L(dia[1], dia[2]) ?? 2) / 2 : 1);
     const m = model(`Đường tròn tâm ${O}`, 2);
     put(m, O, [0, 0, 0]);

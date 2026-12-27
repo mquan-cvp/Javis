@@ -76,6 +76,8 @@ export function expandPhrasing(text0: string): string {
   t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${PT})(${PT})\\s*là\\s*(?:đường\\s*)?phân giác\\s*(?:trong\\s*)?(?:của\\s*)?(?:góc\\s*)?${PT}?`, 'gu'), 'phân giác $1$2');
   // AM là (đường) trung tuyến / AH là (đường) cao của tam giác ABC → trung tuyến AM / đường cao AH
   t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${PT}${PT})\\s*là\\s*(?:đường\\s*)?(trung tuyến|đường cao|cao)(?![\\p{L}])`, 'gu'), (_w: string, seg: string, kind: string) => `${kind === 'trung tuyến' ? 'trung tuyến' : 'đường cao'} ${seg}`);
+  // "kẻ đường cao từ A cắt BC tại H" / "đường cao hạ từ A vuông góc với BC tại H" → H là hình chiếu của A lên BC
+  t = t.replace(new RegExp(`đường cao\\s*(?:kẻ\\s*|hạ\\s*)?từ\\s*(?:điểm\\s*|đỉnh\\s*)?(${PT})\\s*(?:vuông góc\\s*(?:với\\s*)?|xuống\\s*|lên\\s*|cắt\\s*)(?:cạnh\\s*|đoạn(?:\\s+thẳng)?\\s*|đường thẳng\\s*)?(${SEG})\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})(?![\\p{L}A-Z'])`, 'gu'), '$3 là hình chiếu của $1 lên $2');
   // Tia phân giác của góc BAC cắt BC tại D (và cắt đường tròn (O) tại E) → phân giác AD; AD cắt đường tròn tại E
   t = t.replace(new RegExp(`(?:[Tt]ia\\s*|[Đđ]ường\\s*)?phân giác\\s*(?:trong\\s*)?(?:của\\s*)?góc\\s*(?:[A-Z]'?(${PT})[A-Z]'?|(${PT}))\\s*cắt\\s*(?:cạnh\\s*|đoạn\\s*)?[A-Z]{2}\\s*(?:tại|ở)\\s*(${PT})(?:\\s*(?:,|và)\\s*cắt\\s*(?:(?:đường tròn\\s*)?\\(\\s*[A-Z]\\s*(?:[;,][^()]*)?\\)|đường tròn)\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(?:thứ\\s*hai\\s*)?(${PT}))?`, 'gu'), (_w: string, v3: string | undefined, v1: string | undefined, d: string, e: string | undefined) => `phân giác ${v3 ?? v1}${d}${e ? `; ${v3 ?? v1}${d} cắt đường tròn tại ${e}` : ''}`);
   // đường tròn tâm A bán kính AH → đường tròn tâm A đi qua H (bán kính theo A, H khi kéo)

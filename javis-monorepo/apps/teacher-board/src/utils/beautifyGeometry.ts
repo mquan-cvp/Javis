@@ -144,8 +144,11 @@ export function beautifyGeometryStrokes(ink: Stroke[]): BeautifyGeometryResult |
   // 1) Đường tròn (kèm bán kính / đường kính / dây cung / góc ở tâm)
   const circ = detectCircleSketch(shapeInk);
   if (circ && circ.r >= 45) {
-    const {cx, cy, r, circle: circleStroke} = circ;
-    const replaceIds = new Set<string>([circleStroke.id]);
+    const {cx, cy, r, circle: circleIdxs} = circ;
+    const circleStrokeIds = new Set<string>(
+      circleIdxs.map((idx) => shapeInk[idx]?.id).filter((id): id is string => Boolean(id))
+    );
+    const replaceIds = new Set<string>(circleStrokeIds);
     const out: Stroke[] = [
       {
         id: uid(),
@@ -158,7 +161,7 @@ export function beautifyGeometryStrokes(ink: Stroke[]): BeautifyGeometryResult |
     let hasCenterVertex = false;
     // Nắn các đoạn thẳng / nét chữ L (2 bán kính) bên trong hình; giữ nguyên hoàn toàn chữ viết tay (như chữ O, R...)
     for (const st of ink) {
-      if (st.id === circleStroke.id) continue;
+      if (circleStrokeIds.has(st.id)) continue;
       const poly = extractCleanPolyline(st.points);
       if (!poly) continue; // Chữ viết tay của giáo viên → không đụng tới!
 
