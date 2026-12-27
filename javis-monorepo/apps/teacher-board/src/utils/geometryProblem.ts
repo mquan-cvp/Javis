@@ -2541,11 +2541,15 @@ function addExtras(m: Model, text0: string): void {
           }
         }
       }
-      // giao của hai đường: "AC giao BD = O", "giao điểm của AC và BD là O"
-      const rev = /(?<![A-Za-z'])([A-Z]'?)\s*(?:=|là)\s*\{?\s*([A-Z]'?[A-Z]'?)\s*giao\s*([A-Z]'?[A-Z]'?)(?![A-Za-z'])/.exec(c);
+      // giao của hai đường: "AC giao BD = O", "giao (điểm) của AC và BD là O", "O là giao (điểm) của AC và BD"
+      const lnOpt = '(?:(?:hai\\s*)?(?:đường thẳng|đoạn thẳng|đoạn|cạnh|tia|đường chéo|đường)\\s*)?';
+      const rev =
+        /(?<![A-Za-z'])([A-Z]'?)\s*(?:=|là)\s*\{?\s*([A-Z]'?[A-Z]'?)\s*giao\s*([A-Z]'?[A-Z]'?)(?![A-Za-z'])/.exec(c)
+        ?? new RegExp(`(?<![A-Za-z'])([A-Z]'?)\\s*(?:=|là)\\s*giao(?:\\s*điểm)?\\s*(?:của\\s*)?${lnOpt}([A-Z]'?[A-Z]'?)\\s*(?:và|với)\\s*${lnOpt}([A-Z]'?[A-Z]'?)(?![A-Za-z'])`, 'u').exec(c);
       const gi: RegExpExecArray | null = rev
         ? ([rev[0], rev[2], rev[3], rev[1]] as unknown as RegExpExecArray)
-        : /([A-Z]'?[A-Z]'?)\s*giao\s*([A-Z]'?[A-Z]'?)\s*(?:=|tại|là)\s*\{?\s*([A-Z]'?)\s*\}?/.exec(c) ?? /giao điểm\s*(?:của\s*)?([A-Z]'?[A-Z]'?)\s*(?:và|với)\s*([A-Z]'?[A-Z]'?)\s*(?:là|tại|=)\s*([A-Z]'?)/.exec(c);
+        : /([A-Z]'?[A-Z]'?)\s*giao\s*([A-Z]'?[A-Z]'?)\s*(?:=|tại|là)\s*\{?\s*([A-Z]'?)\s*\}?/.exec(c)
+          ?? new RegExp(`giao(?:\\s*điểm)?\\s*(?:của\\s*)?${lnOpt}([A-Z]'?[A-Z]'?)\\s*(?:và|với)\\s*${lnOpt}([A-Z]'?[A-Z]'?)\\s*(?:là|tại|=)\\s*(?:điểm\\s*)?([A-Z]'?)(?![A-Za-z'])`, 'u').exec(c);
       if (gi) {
         const s1 = segOf(gi[1]);
         const s2 = segOf(gi[2]);

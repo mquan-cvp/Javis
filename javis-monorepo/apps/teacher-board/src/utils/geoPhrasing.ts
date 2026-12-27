@@ -86,6 +86,16 @@ export function expandPhrasing(text0: string): string {
     const rest = seg[0] === o ? seg.slice(1) : seg[seg.length - 1] === o ? seg[0] : '';
     return rest ? `đường tròn tâm ${o} đi qua ${rest}` : w;
   });
+  // "gọi giao (điểm) của BD và AC là E" / "E là giao (điểm) của BD và AC" → "BD giao AC tại E"
+  // (đổi trước khi tách mệnh đề theo chữ "và")
+  t = t.replace(
+    new RegExp(`(?<![\\p{L}A-Z'])(${PT})\\s*(?:=|là)\\s*giao(?:\\s*điểm)?\\s*(?:của\\s*)?(?:hai\\s*)?${LN}(${SEG})\\s*(?:và|với)\\s*${LN}(${SEG})(?![\\p{L}A-Z'(])`, 'gu'),
+    '$2 giao $3 tại $1',
+  );
+  t = t.replace(
+    new RegExp(`giao(?:\\s*điểm)?\\s*(?:của\\s*)?(?:hai\\s*)?${LN}(${SEG})\\s*(?:và|với)\\s*${LN}(${SEG})\\s*(?:là|tại|=)\\s*(?:điểm\\s*)?(${PT})(?![\\p{L}A-Z'])`, 'gu'),
+    '$1 giao $2 tại $3',
+  );
   // BM cắt CN tại G (hai đoạn/đường thẳng; không đụng "đường tròn … cắt AB tại D")
   if (!/đường tròn|nửa đường|\(\s*[A-Z]'?\s*[;)]/u.test(t)) t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])([A-Z]'?[A-Z]'?)\\s*cắt\\s*(?:đường thẳng\\s*|cạnh\\s*)?([A-Z]'?[A-Z]'?)\\s*(?:tại|ở)\\s*(${PT})(?![A-Za-z'])`, 'gu'), (w: string, a: string, b: string, o: string, off: number) => {
     const clause = t.slice(Math.max(t.lastIndexOf(';', off), t.lastIndexOf('.', off), t.lastIndexOf('\n', off)) + 1, off);

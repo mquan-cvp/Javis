@@ -3590,7 +3590,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
   // Nhận diện câu nói thuộc ngữ cảnh hình học để không bao giờ rơi sang fallback mở đồ thị y = 2x + 1 không liên quan
   const isGeometryVoiceUtterance = (text: string): boolean =>
-    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2}))/iu.test(text);
+    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|giao\s+của|cắt\s+nhau|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2}))/iu.test(text);
 
   // Chỉ gọi handleVisualize(text) từ giọng nói khi câu có biểu thức đồ thị/hàm số hoặc phương trình hóa học rõ ràng
   const isExplicitNonGeoVisual = (text: string): boolean =>
