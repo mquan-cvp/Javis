@@ -1213,17 +1213,9 @@
       dragState.current.y = oldY + (sy - oldY) * 0.65;
       const dx = dragState.current.x - oldX, dy = dragState.current.y - oldY;
 
-      if (dragState.mode === 'ENTITY_DRAG' && (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6)) {
-        for (const s of strokes) {
-          if (s.entityId === dragState.entityId) {
-            for (const p of s.points) { p.x += dx; p.y += dy; }
-          }
-        }
-        const ent = entities.find((e) => e.id === dragState.entityId);
-        if (ent) {
-          ent.center = { x: ent.center.x + dx, y: ent.center.y + dy };
-          ent.bounds = { x: ent.bounds.x + dx, y: ent.bounds.y + dy, w: ent.bounds.w, h: ent.bounds.h };
-        }
+      if (dragState.mode === 'ENTITY_DRAG') {
+        // Bảng trắng mô phỏng bảng thật: TUYỆT ĐỐI KHÔNG dịch chuyển nét vẽ hay khung gốc của thực thể trên bảng trắng.
+        // Chỉ gửi vị trí kéo mới qua PHYSICS_INTERACTION_STREAM để lõi sắt di chuyển mượt trên Bảng thông minh Javis.
       }
 
       const instVx = (dragState.current.x - dragState.prev.x) / dt;
@@ -1284,10 +1276,6 @@
         isActive: false,
         isVirtual: isVirt,
       });
-      if (!isVirt) {
-        const updated = entities.find((e) => e.id === eid);
-        if (updated) sendSync({ type: 'ENTITY_SYNC', operation: 'UPSERT', entity: updated });
-      }
       dragState.mode = 'NONE';
       dragState.entityId = '';
       dragState.vel = { vx: 0, vy: 0 };
@@ -1326,6 +1314,7 @@
       }
       canvas.classList.toggle('eraser', isBrushEraser());
       canvas.classList.toggle('region', tool === 'erase_region');
+      canvas.style.cursor = tool === 'interact' ? 'grab' : '';
     }
 
     function clearAllBoard() {
@@ -1437,8 +1426,8 @@
         return;
       }
 
-      // Mechanism B (Touch): 3 fingers -> Virtual Iron Core
-      if (activePointers.size === 3 && tool === 'pen') {
+      // Mechanism B (Touch): 3 fingers -> Virtual Iron Core (chỉ kích hoạt khi đã tắt Bút)
+      if (activePointers.size === 3 && tool === 'interact') {
         if (recognitionTimer) { clearTimeout(recognitionTimer); recognitionTimer = null; }
         if (activeStroke) { strokes = strokes.filter((s) => s.id !== activeStroke.id); activeStroke = null; }
         beginVirtualDrag(centroidOfPointers());
@@ -1465,25 +1454,30 @@
 
       if (recognitionTimer) { clearTimeout(recognitionTimer); recognitionTimer = null; }
 
-      // Mechanism B (PC): Shift + Mouse Drag -> Virtual Iron Core
-      if (e.shiftKey && entities.some((ent) => ent.type === 'COIL')) {
-        if (beginVirtualDrag(n)) return;
-      }
-
-      // Mechanism A: Touch & drag on IRON_CORE (chỉ kéo khi có cuộn dây trên bảng)
-      if (entities.some((ent) => ent.type === 'COIL')) {
-        const hitCore = findEntityOfTypeAt(n, 'IRON_CORE', 0.02);
-        if (hitCore) {
-          beginEntityDrag(hitCore, n);
-          return;
+      // Khi TẮT Bút (chế độ tương tác): KHÔNG vẽ nét mới; chỉ cho phép kéo cục sắt / bật công tắc gửi sang Javis.
+      // Khi BẬT Bút (tool === 'pen'): chỉ viết bình thường, không kéo bất kỳ nét hay cục sắt nào.
+      if (tool === 'interact') {
+        if (e.shiftKey && entities.some((ent) => ent.type === 'COIL')) {
+          if (beginVirtualDrag(n)) return;
         }
+        if (entities.some((ent) => ent.type === 'COIL')) {
+          const hitCore = findEntityOfTypeAt(n, 'IRON_CORE', 0.02);
+          if (hitCore) {
+            beginEntityDrag(hitCore, n);
+            return;
+          }
+        }
+        const hitSw = findEntityOfTypeAt(n, 'SWITCH', 0.026);
+        if (hitSw) {
+          const nextClosed = !Boolean(hitSw.properties.isClosed);
+          hitSw.properties = { ...hitSw.properties, isClosed: nextClosed };
+          glows.push({ strokeIds: new Set(strokes.filter((s) => s.entityId === hitSw.id).map((s) => s.id)), startedAt: performance.now(), durationMs: 500 });
+          sendSync({ type: 'BOARD_ACTION', action: 'TOGGLE_SWITCH', payload: { switchId: hitSw.id, isClosed: nextClosed } });
+        }
+        return;
       }
 
-      // Potential short tap on SWITCH
-      const hitSw = findEntityOfTypeAt(n, 'SWITCH', 0.026);
-      switchTapCandidate = hitSw ? { entity: hitSw, x: n.x, y: n.y, t: performance.now() } : null;
-
-      // Normal Pen Stroke
+      // Normal Pen Stroke (chỉ chạy khi đang bật Bút)
       const sid = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const pt = { x: n.x, y: n.y, t: Math.round(performance.now()), p: typeof e.pressure === 'number' ? Number(e.pressure.toFixed(3)) : undefined };
       activeStroke = { id: sid, points: [pt], createdAt: performance.now() };
@@ -2171,7 +2165,7 @@
       openVoiceLiveSocket(buildVoiceLiveUrls(), 0);
     }
 
-    btnPen.addEventListener('click', () => setTool('pen'));
+    btnPen.addEventListener('click', () => setTool(tool === 'pen' ? 'interact' : 'pen'));
     btnEraserSmall.addEventListener('click', () => setTool('eraser_small'));
     btnEraserLarge.addEventListener('click', () => setTool('eraser_large'));
     btnEraseRegion.addEventListener('click', () => setTool('erase_region'));
