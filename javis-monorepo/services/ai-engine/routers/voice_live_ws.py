@@ -295,6 +295,7 @@ def build_system_instruction(tts_enabled: bool = False) -> str:
         "     * 'đảo chiều dòng điện' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'I': 'flip'}, animate=true)`\n"
         "     * 'tăng dòng điện lên' / 'tăng độ sâu thêm một chút' → `targets={'I': 'increase'}` hoặc `targets={'h': 'increase'}`.\n"
         "3. Khi giáo viên yêu cầu vẽ đồ thị/hàm số/phương trình hóa học/hình học cụ thể không khớp preset cố định (vd: 'vẽ đồ thị y = sin 2x', 'viết phản ứng Fe cộng HCl') → gọi `visualize_expression(text)`.\n"
+        "   - Với hình học nhiều bước: CHỈ truyền đúng mệnh đề mới giáo viên vừa nói (vd: 'Kẻ đường cao AH', 'D là trung điểm của AB', 'Nối C và D', \"O' là tâm đường tròn nội tiếp\") để bảng tự ghép vào hình hiện có; BẮT BUỘC giữ nguyên chính xác mọi tên điểm kể cả dấu phẩy (O', A', M').\n"
         "4. Khi giáo viên đặt câu hỏi kiến thức cần giải thích theo ngữ cảnh bảng (vd: 'giải thích vì sao vật nổi?') → gọi `ask_board(question)`.\n"
         "5. Khi giáo viên ra lệnh điều khiển bảng:\n"
         "   - 'tắt mô hình' / 'đóng mô phỏng' → `board_control(action='close_sim')`\n"

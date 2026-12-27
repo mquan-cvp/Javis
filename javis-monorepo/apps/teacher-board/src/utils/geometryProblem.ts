@@ -214,6 +214,15 @@ const SPOKEN_TOK = '(?:hát|bê|xê|sê|đê|ép|giê|gờ|ca|mờ|nờ|pê|quy|
  */
 function normalizeVoiceStt(t0: string): string {
   let t = t0;
+  // 0. Dấu nháy đơn Unicode (O’, O′, O`) và đọc "phẩy/phảy" sau tên điểm ("O phẩy", "ô phẩy", "A phẩy" → "O'", "A'")
+  t = t.replace(/([A-Za-z])[’′`]/g, "$1'");
+  t = t.replace(
+    new RegExp(`(?<![\\p{L}])(${SPOKEN_TOK})\\s*ph[ẩảa]y(?![\\p{L}])`, 'giu'),
+    (m, w: string) => {
+      const l = spokenToLetter(w);
+      return l ? `${l}'` : m;
+    },
+  );
   // 1. Nhầm âm thuật ngữ hình học (STT tiếng Việt)
   t = t.replace(/(?<![\p{L}])(?:zông|dông|vông|guông|zong|dong|vong|guong)(?=\s+(?:tại|ở|góc|cân|với)(?![\p{L}]))/giu, 'vuông');
   t = t.replace(/(?<=(?:tam giác|hình thang|hình)(?:\s+[A-Za-z]{3,4})?\s+)(?:zông|dông|vông|guông)(?![\p{L}])/giu, 'vuông');
@@ -2680,8 +2689,10 @@ function addExtras(m: Model, text0: string): void {
       }
       continue;
     }
-    // "O là tâm đường tròn ngoại tiếp tam giác ABC" cũng vẽ đường tròn đó
-    const nameCenter = /([A-Z]'?)\s*là\s*tâm\s*đường tròn\s*(?:ngoại|nội)\s*tiếp/u.exec(c);
+    // "O là tâm (của) đường tròn ngoại/nội tiếp ...", "đường tròn nội tiếp ... tâm O'", "đường tròn tâm O' nội tiếp ...", "đường tròn (O') nội tiếp ..."
+    const nc1 = /([A-Z]'?)\s*là\s*tâm\s*(?:của\s*)?đường tròn\s*(?:ngoại|nội)\s*tiếp/u.exec(c);
+    const nc2 = /đường tròn\s*(?:(?:ngoại|nội)\s*tiếp(?:[^,;.]*?)\s*(?:có\s*)?tâm\s*([A-Z]'?)|(?:có\s*)?tâm\s*([A-Z]'?)\s*(?:ngoại|nội)\s*tiếp|\(\s*([A-Z]'?)\s*\)\s*(?:ngoại|nội)\s*tiếp)/u.exec(c);
+    const centerLabel = nc1?.[1] ?? nc2?.[1] ?? nc2?.[2] ?? nc2?.[3] ?? null;
     // "tứ giác ABCD nội tiếp (O)" là dữ kiện của đề (hình gốc đã vẽ), không phải yêu cầu vẽ đường tròn nội tiếp
     const kind = /(?<!giác\s*[A-Z]{4}\s*)(?:đường tròn\s*(ngoại|nội)\s*tiếp|(?<![\p{L}])(ngoại|nội)\s*tiếp)/u.exec(c);
     if (kind && /chứng minh|cm rằng/i.test(c) && !/đường tròn\s*(?:ngoại|nội)/.test(c)) continue; // "chứng minh tứ giác ABOC nội tiếp" là điều cần chứng minh, không phải yêu cầu vẽ
@@ -2702,8 +2713,8 @@ function addExtras(m: Model, text0: string): void {
           const n0 = cross(sub(B, A), sub(C, A));
           const center = mul(add(add(mul(A, a), mul(B, b)), mul(C, cc)), 1 / sum);
           addCircle(center, n0, len(n0) / sum, label, {f: 'in', n: ns});
-          if (nameCenter && !has(nameCenter[1])) define(nameCenter[1], center, `${nameCenter[1]} là tâm đường tròn nội tiếp ${ns.join('')}`);
-          if (nameCenter) setDef(nameCenter[1], {k: 'calc', f: 'in', n: ns});
+          if (centerLabel && !has(centerLabel)) define(centerLabel, center, `${centerLabel} là tâm đường tròn nội tiếp ${ns.join('')}`);
+          if (centerLabel) setDef(centerLabel, {k: 'calc', f: 'in', n: ns});
         }
       } else {
         const ci = circumOf(ns);
@@ -2711,8 +2722,8 @@ function addExtras(m: Model, text0: string): void {
         else {
           // đa giác đã nội tiếp (hình chữ nhật, hình vuông, thang cân…): tâm theo ba đỉnh đầu, kéo đỉnh vẫn đúng
           addCircle(ci.center, ci.normal, ci.r, label, ns.length >= 3 ? {f: 'circum', n: ns.slice(0, 3)} : undefined);
-          if (nameCenter && !has(nameCenter[1])) define(nameCenter[1], ci.center, `${nameCenter[1]} là tâm đường tròn ngoại tiếp ${ns.join('')}`);
-          if (nameCenter && ns.length >= 3) setDef(nameCenter[1], {k: 'calc', f: 'circum', n: ns.slice(0, 3)});
+          if (centerLabel && !has(centerLabel)) define(centerLabel, ci.center, `${centerLabel} là tâm đường tròn ngoại tiếp ${ns.join('')}`);
+          if (centerLabel && ns.length >= 3) setDef(centerLabel, {k: 'calc', f: 'circum', n: ns.slice(0, 3)});
         }
       }
       continue;
