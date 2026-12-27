@@ -3543,6 +3543,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0);
       if (!addedSomething) return false;
       setActiveBlueprint(null);
+      setRoutePick(null);
       insertGeoFigure(
         merged.scene,
         merged.scene.parts.length - 1,
@@ -3569,6 +3570,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     const direct = parseRichestGeometry([text]);
     if (direct) {
       setActiveBlueprint(null);
+      setRoutePick(null);
       insertGeoFigure(
         direct.scene,
         direct.scene.parts.length - 1,
@@ -3586,6 +3588,14 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     return tryMergeIntoLatest();
   };
 
+  // Nhận diện câu nói thuộc ngữ cảnh hình học để không bao giờ rơi sang fallback mở đồ thị y = 2x + 1 không liên quan
+  const isGeometryVoiceUtterance = (text: string): boolean =>
+    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2}))/iu.test(text);
+
+  // Chỉ gọi handleVisualize(text) từ giọng nói khi câu có biểu thức đồ thị/hàm số hoặc phương trình hóa học rõ ràng
+  const isExplicitNonGeoVisual = (text: string): boolean =>
+    /(?:đồ thị|hàm số|parabol|y\s*=|f\s*\(\s*x\s*\)|sin|cos|tan|log|ln|x\^|x²|x³|phản ứng|phương trình|cộng|\+|->|→|\b(?:Fe|Cu|Zn|Mg|Al|Na|Ca|Ag|HCl|H2SO4|NaOH|H2O|CO2|O2|H2|Cl2|CuSO4|AgNO3|BaCl2)\b)/i.test(text);
+
   // Nói → dựng mô hình ngay lúc nói (đòn bẩy…): xem utils/voice/voiceBuild.ts. Lời không phải mô hình đi đường cũ: hỏi đáp hoặc Trực quan.
   const deliverUtterance = (text: string) => {
     stopVoice(`Đã nghe: "${text}"`, 2500);
@@ -3601,6 +3611,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     // yêu cầu vẽ / mô phỏng: đóng thẻ hỏi đáp để thấy kết quả trên bảng
     setIsVoiceQaOpen(false);
     if (tryVoiceGeometry(text)) return;
+    if (isGeometryVoiceUtterance(text) || !isExplicitNonGeoVisual(text)) return;
     setFormulaInput(text);
     setTimeout(() => void handleVisualize(text), 300);
   };
@@ -3679,6 +3690,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     visualizeText: (text) => {
       setIsVoiceQaOpen(false);
       if (tryVoiceGeometry(text)) return;
+      if (isGeometryVoiceUtterance(text) || !isExplicitNonGeoVisual(text)) return;
       setFormulaInput(text);
       void handleVisualize(text);
     },
