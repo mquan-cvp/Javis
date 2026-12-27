@@ -149,10 +149,31 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
   }
 
   // 4) Điều khiển vị trí lõi sắt x (trượt mượt như có người kéo)
+  // 4.0a) Đẩy vô đẩy ra / đưa vào rút ra / di chuyển qua lại liên tục
+  if (
+    /\b(?:day\s*(?:vo|vao)\s*(?:roi\s*)?(?:day|keo|rut|dua)\s*ra|(?:day|keo|rut|dua)\s*ra\s*(?:roi\s*)?(?:day|dua|keo)\s*(?:vo|vao)|dua\s*(?:vo|vao)\s*(?:dua|rut|keo)\s*ra|ra\s*(?:vo|vao)\s*lien tuc|(?:vo|vao)\s*ra\s*lien tuc|qua\s*lai|tien\s*lui|day\s*qua\s*day\s*lai|keo\s*ra\s*keo\s*(?:vo|vao))\b/.test(
+      folded,
+    )
+  ) {
+    return {
+      templateId: tid,
+      command: {targets: {x: 'oscillate'}, durationMs: 7600},
+      summary: 'Đang đẩy lõi sắt vào ra liên tục qua ống dây…',
+    };
+  }
+  // 4.0b) Dừng chuyển động lõi sắt
+  if (/\b(?:dung lai|ngung lai|ngung day|dung day|thoi day|dung chuyen dong)\b/.test(folded)) {
+    return {
+      templateId: tid,
+      command: {targets: {x: 'stop'}, durationMs: 0},
+      summary: 'Đã dừng chuyển động lõi sắt.',
+    };
+  }
+
   // 4a) Đưa vào chính giữa / vào hết trong cuộn dây
   if (
-    /\b(?:vao giua|vao tam|vao han|vao het|day het|dua het|nam giua|chui het|sau ben trong|o giua)\b/.test(folded) ||
-    (/(?:dua|day|cho|keo|di chuyen).*(?:vao trong|vao ong day|vao cuon day)/.test(folded) &&
+    /\b(?:vao giua|vo giua|vao tam|vo tam|vao han|vo han|vao het|vo het|day het|dua het|nam giua|chui het|sau ben trong|o giua)\b/.test(folded) ||
+    (/(?:dua|day|cho|keo|di chuyen).*(?:vao trong|vo trong|vao ong day|vo ong day|vao cuon day|vo cuon day)/.test(folded) &&
       !/\b(?:gan hon|mot chut|them|nhich)\b/.test(folded))
   ) {
     return {
@@ -162,11 +183,12 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
     };
   }
 
-  // 4b) Tiến gần hơn đến cuộn dây (vd: "cuộn sắt tiến gần hơn đến với cuộn dây", "đưa lõi sắt lại gần hơn")
+  // 4b) Tiến gần hơn đến cuộn dây (vd: "cuộn sắt tiến gần hơn đến với cuộn dây", "cục sắt đẩy vô", "đẩy cục sắt vô")
   if (
-    /\b(?:tien gan|lai gan|gan hon|gan lai|sat hon|sat lai|tien vao|di vao|nhich vao|dich gan|xich gan|xich lai|di chuyen gan|chay gan|chay lai gan|day vao|dua vao)\b/.test(
+    /\b(?:tien gan|lai gan|gan hon|gan lai|sat hon|sat lai|tien vao|tien vo|di vao|di vo|nhich vao|nhich vo|dich gan|xich gan|xich lai|di chuyen gan|chay gan|chay lai gan|day vao|day vo|dua vao|dua vo|keo vo)\b/.test(
       folded,
     ) ||
+    /\b(?:day|dua|keo|tien)\s+(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+(?:vo|vao)\b/.test(folded) ||
     (/\bgan\b/.test(folded) && /\b(?:cuon day|ong day|nam cham)\b/.test(folded))
   ) {
     const amt = extractRelativeAmount(folded);
@@ -181,9 +203,10 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
     };
   }
 
-  // 4c) Kéo ra xa / rút ra ngoài
+  // 4c) Kéo ra xa / lùi ra xa / rút ra ngoài
   if (
-    /\b(?:ra xa|xa hon|keo ra|rut ra|lui ra|tach ra|di ra|ra ngoai|roi xa|thao loi|lay loi ra)\b/.test(folded)
+    /\b(?:ra xa|xa hon|keo ra|rut ra|lui ra|lui xa|lui lai|keo lui|day ra|tach ra|di ra|ra ngoai|roi xa|thao loi|lay loi ra)\b/.test(folded) ||
+    /\b(?:day|dua|keo|rut|lui)\s+(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+ra\b/.test(folded)
   ) {
     if (/\b(?:het|han|hoan toan|ra ngoai han)\b/.test(folded)) {
       return {
@@ -299,6 +322,8 @@ export function parseRelativeVoiceMotion(
     closer: 'Đang đưa gần hơn',
     farther: 'Đang kéo ra xa hơn',
     center: 'Đang đưa về vị trí trung tâm',
+    oscillate: 'Đang di chuyển vào ra liên tục',
+    stop: 'Đã dừng',
     increase: 'Đang tăng',
     decrease: 'Đang giảm',
     max: 'Đang tăng tối đa',

@@ -45,7 +45,7 @@ BYTES_PER_SECOND = 16000 * 2  # PCM s16le mono 16 kHz
 MAX_RECONNECTS = 4
 ALLOWED_BOARD_CONTROLS = frozenset({"close_sim", "toggle_3d", "clear_board", "undo", "next_page"})
 ALLOWED_3D_MODES = frozenset({"toggle", "2d", "3d"})
-ALLOWED_RELATIVE_OPS = frozenset({"closer", "farther", "center", "increase", "decrease", "min", "max", "flip", "reset"})
+ALLOWED_RELATIVE_OPS = frozenset({"closer", "farther", "center", "oscillate", "stop", "increase", "decrease", "min", "max", "flip", "reset"})
 
 _CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "preset_catalog.json"
 _CATALOG_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
@@ -288,10 +288,12 @@ def build_system_instruction(tts_enabled: bool = False) -> str:
         "   - 'niutơn', 'niu tơn' → mô hình Newton; 'húc' → Hooke; 'cu-lông' → Coulomb; 'ôm' → Ohm; 'fa-ra-đây' → Faraday; 'lô-ren' → Lorentz; 'men-đen' → Mendel.\n"
         "2. Khi giáo viên nói nối tiếp để chỉnh thông số hoặc DI CHUYỂN/ĐIỀU KHIỂN mô hình đang mở như có người kéo trực tiếp → gọi `update_simulation_params` với `animate=true`:\n"
         "   - Có số cụ thể (vd: 'tăng độ sâu lên 5 mét', 'đổi khối lượng riêng vật thành 800') → truyền `params`.\n"
-        "   - Lệnh tương đối / định tính không nêu số cụ thể → truyền `targets` (giá trị thuộc: 'closer', 'farther', 'center', 'increase', 'decrease', 'min', 'max', 'flip', 'reset') hoặc `deltas`:\n"
-        "     * 'cuộn sắt tiến gần hơn đến với cuộn dây' / 'đưa lõi sắt lại gần hơn' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'closer'}, animate=true)`\n"
+        "   - Lệnh tương đối / định tính không nêu số cụ thể → truyền `targets` (giá trị thuộc: 'closer', 'farther', 'center', 'oscillate', 'stop', 'increase', 'decrease', 'min', 'max', 'flip', 'reset') hoặc `deltas`:\n"
+        "     * 'cục sắt đẩy vô đẩy ra' / 'đẩy vào đẩy ra' / 'đưa lõi sắt vào ra liên tục' / 'di chuyển qua lại' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'oscillate'}, animate=true, duration_ms=7600)`\n"
+        "     * 'dừng lại' / 'ngừng đẩy cục sắt' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'stop'}, animate=true)`\n"
+        "     * 'cuộn sắt tiến gần hơn đến với cuộn dây' / 'cục sắt tiến gần' / 'đẩy cục sắt vô' / 'đưa lõi sắt lại gần hơn' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'closer'}, animate=true)`\n"
         "     * 'đẩy lõi sắt vào giữa cuộn dây' / 'đưa lõi sắt vào trong ống dây' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'center'}, animate=true)`\n"
-        "     * 'kéo lõi sắt ra xa' / 'rút lõi sắt ra ngoài' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'farther'}, animate=true)`\n"
+        "     * 'cục sắt lùi ra xa' / 'kéo lõi sắt ra xa' / 'rút lõi sắt ra ngoài' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'x': 'farther'}, animate=true)`\n"
         "     * 'đảo chiều dòng điện' → `update_simulation_params(template_id='PHYS_ELECTROMAGNET', targets={'I': 'flip'}, animate=true)`\n"
         "     * 'tăng dòng điện lên' / 'tăng độ sâu thêm một chút' → `targets={'I': 'increase'}` hoặc `targets={'h': 'increase'}`.\n"
         "3. Khi giáo viên yêu cầu vẽ đồ thị/hàm số/phương trình hóa học/hình học cụ thể không khớp preset cố định (vd: 'vẽ đồ thị y = sin 2x', 'viết phản ứng Fe cộng HCl') → gọi `visualize_expression(text)`.\n"
@@ -362,8 +364,8 @@ def _raw_tool_specs() -> List[Dict[str, Any]]:
                         "type": "object",
                         "description": (
                             "Lệnh điều chỉnh định tính theo giá trị hiện tại: "
-                            "'closer' | 'farther' | 'center' | 'increase' | 'decrease' | 'min' | 'max' | 'flip' | 'reset' "
-                            "(vd: {\"x\": \"closer\"} khi nói 'cuộn sắt tiến gần hơn đến cuộn dây')."
+                            "'closer' | 'farther' | 'center' | 'oscillate' | 'stop' | 'increase' | 'decrease' | 'min' | 'max' | 'flip' | 'reset' "
+                            "(vd: {\"x\": \"oscillate\"} khi nói 'cục sắt đẩy vô đẩy ra', {\"x\": \"closer\"} khi nói 'cục sắt tiến gần', {\"x\": \"farther\"} khi nói 'cục sắt lùi ra xa')."
                         ),
                         "additionalProperties": {"type": "string"},
                     },
@@ -630,10 +632,11 @@ async def execute_voice_tool(
 
         animate_raw = args.get("animate")
         animate = bool(animate_raw) if isinstance(animate_raw, bool) else True
+        default_dur = 7600 if "oscillate" in targets.values() else 1100
         try:
-            duration_ms = max(0, min(4000, int(args.get("duration_ms") if args.get("duration_ms") is not None else 1100)))
+            duration_ms = max(0, min(15000, int(args.get("duration_ms") if args.get("duration_ms") is not None else default_dur)))
         except (TypeError, ValueError):
-            duration_ms = 1100
+            duration_ms = default_dur
 
         target_summary = ", ".join(f"{k}:{op}" for k, op in targets.items())
         delta_summary = ", ".join(f"{k}{'+' if v >= 0 else ''}{int(v) if float(v).is_integer() else round(v, 3)}" for k, v in deltas.items())

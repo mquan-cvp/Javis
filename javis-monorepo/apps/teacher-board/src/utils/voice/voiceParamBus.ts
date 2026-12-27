@@ -15,6 +15,8 @@ export type RelativeOp =
   | 'closer'
   | 'farther'
   | 'center'
+  | 'oscillate'
+  | 'stop'
   | 'increase'
   | 'decrease'
   | 'min'

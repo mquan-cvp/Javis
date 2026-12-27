@@ -93,6 +93,9 @@ export function resolveMotionTarget(
       return snapToControl(control, current + naturalStep(0.2));
     case 'decrease':
       return snapToControl(control, current - naturalStep(0.2));
+    case 'oscillate':
+    case 'stop':
+      return snapToControl(control, current);
   }
 }
 
@@ -154,9 +157,11 @@ export function useVoiceParams(
       const currentMap = motionRef.current?.getCurrent?.() ?? {};
       const defaultsMap = motionRef.current?.getDefaults?.() ?? {};
       const smoothSetter = motionRef.current?.setSmooth ?? setRef.current;
-      const durationMs = Math.max(0, Math.min(4000, cmd.durationMs ?? 1100));
+      const durationMs = Math.max(0, Math.min(15000, cmd.durationMs ?? 1100));
 
       const resolvedTargets = new Map<string, {to: number; control?: VoiceControlRange}>();
+      const oscillateKeys = new Map<string, {control: VoiceControlRange; defaultVal: number}>();
+      const stopKeys = new Set<string>();
 
       // 1) Absolute targets
       if (cmd.params) {
@@ -189,10 +194,62 @@ export function useVoiceParams(
           if (!c) continue;
           const cur = typeof currentMap[c.key] === 'number' ? currentMap[c.key] : (c.value ?? c.min);
           const def = typeof defaultsMap[c.key] === 'number' ? defaultsMap[c.key] : (c.value ?? cur);
+          if (op === 'stop') {
+            stopKeys.add(c.key);
+            continue;
+          }
+          if (op === 'oscillate') {
+            oscillateKeys.set(c.key, {control: c, defaultVal: def});
+            continue;
+          }
           const amount = cmd.amounts?.[k] ?? cmd.amounts?.[c.key];
           const next = resolveMotionTarget(c, cur, def, op, amount);
           resolvedTargets.set(c.key, {to: next, control: c});
         }
+      }
+
+      for (const key of stopKeys) {
+        cancelKey(key);
+        const c = findControl(key);
+        const cur = typeof currentMap[key] === 'number' ? currentMap[key] : c?.value;
+        if (typeof cur === 'number' && Number.isFinite(cur)) {
+          setRef.current(key, c ? snapToControl(c, cur) : cur);
+        }
+      }
+
+      for (const [key, {control, defaultVal}] of oscillateKeys) {
+        cancelKey(key);
+        const from = typeof currentMap[key] === 'number' ? currentMap[key] : (control.value ?? defaultVal);
+        const symmetric = control.min < 0 && control.max > 0;
+        const inPos = symmetric ? 0 : control.min;
+        const outPos = symmetric
+          ? (Math.abs(defaultVal) >= control.step ? defaultVal : (from > 0 ? control.max * 0.78 : control.min * 0.78))
+          : control.max;
+        const mid = (inPos + outPos) / 2;
+        const amp = (inPos - outPos) / 2;
+        if (Math.abs(amp) < 1e-6 || typeof requestAnimationFrame === 'undefined') {
+          setRef.current(key, snapToControl(control, inPos));
+          continue;
+        }
+        const totalMs = Math.max(2400, Math.min(15000, cmd.durationMs ?? 7600));
+        const cycleMs = 1900; // ~1.9s cho mỗi nhịp đẩy vào – rút ra mượt như tay kéo
+        const normStart = clamp((from - mid) / amp, -1, 1);
+        const phase0 = Math.acos(normStart);
+        const startTs = performance.now();
+        const stepOsc = (now: number) => {
+          const elapsed = now - startTs;
+          if (elapsed >= totalMs) {
+            activeFrames.delete(key);
+            const finalVal = mid + amp * Math.cos(phase0 + (2 * Math.PI * totalMs) / cycleMs);
+            setRef.current(key, snapToControl(control, finalVal));
+            return;
+          }
+          const val = mid + amp * Math.cos(phase0 + (2 * Math.PI * elapsed) / cycleMs);
+          const clamped = clamp(val, control.min, control.max);
+          smoothSetter(key, Number(clamped.toFixed(3)));
+          activeFrames.set(key, requestAnimationFrame(stepOsc));
+        };
+        activeFrames.set(key, requestAnimationFrame(stepOsc));
       }
 
       for (const [key, {to, control}] of resolvedTargets) {
