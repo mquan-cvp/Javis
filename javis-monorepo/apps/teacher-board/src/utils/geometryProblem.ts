@@ -2865,10 +2865,15 @@ function addExtras(m: Model, text0: string): void {
     }
   }
 
-  // đoạn thẳng nhắc tên rõ ràng (kể cả "kẻ bán kính OA")
+  // đoạn thẳng nhắc tên rõ ràng (kể cả "kẻ bán kính OA" và "nối C và D" / "nối điểm C với điểm D")
   for (const mm of text.matchAll(/(?:đoạn(?: thẳng)?|đường thẳng|nối|đường|kẻ|bán kính)\s*([A-Z]'?[A-Z]'?)(?![A-Za-z'])/g)) {
     const s = segOf(mm[1]);
     if (s) addAux(s[0], s[1]);
+  }
+  for (const mm of text.matchAll(/(?<![\p{L}])nối\s+(?:hai\s+)?(?:điểm\s+)?([A-Za-z]'?)(?![\p{L}'])\s*(?:và|với|đến|tới)\s*(?:điểm\s+)?([A-Za-z]'?)(?![\p{L}'])/giu)) {
+    const a = mm[1].toUpperCase();
+    const b = mm[2].toUpperCase();
+    if (a !== b && has(a) && has(b)) addAux(a, b);
   }
   for (const c of clauses) {
     if (/song song|vuông góc|giao/.test(c) && !/\(/.test(c)) {

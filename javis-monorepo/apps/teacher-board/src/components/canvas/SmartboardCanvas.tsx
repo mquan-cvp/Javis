@@ -2531,7 +2531,11 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       shape: { kind: 'solid', title: scene.title, sketch: L.sketch, geo: { scene, upTo, origin, source, ...(opts.fromInk ? { fromInk: true } : {}) } },
     };
     saveToUndo();
-    setStrokes((prev) => [...(replaceIds ? prev.filter((q) => !replaceIds.has(q.id)) : prev), made]);
+    setStrokes((prev) => {
+      const next = [...(replaceIds ? prev.filter((q) => !replaceIds.has(q.id)) : prev), made];
+      strokesRef.current = next;
+      return next;
+    });
     setGeoPanel({ mode: 'edit', id });
     setGeoCoachOpen(false);
     // dụng cụ dựng nằm ở AI hub: mở sẵn tầng Vẽ hình để thấy ngay có gì (không thêm thanh công cụ thứ hai)
@@ -3569,9 +3573,9 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         direct.scene,
         direct.scene.parts.length - 1,
         direct.src,
-        { x: 440, y: 140 },
-        undefined,
-        { topLeft: true }
+        latestGeo?.shape?.geo?.origin ?? { x: 440, y: 140 },
+        latestGeo ? new Set([latestGeo.id]) : undefined,
+        { topLeft: !latestGeo }
       );
       setFormulaInput('');
       return true;
