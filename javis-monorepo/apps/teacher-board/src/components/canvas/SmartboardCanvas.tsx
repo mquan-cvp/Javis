@@ -844,11 +844,25 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             // Nếu bên trong vòng khoanh trống rỗng → giáo viên đang vẽ hình tròn bình thường, giữ nguyên nét!
             if (enclosed.length === 0) return;
 
+            // Nếu "nội dung bên trong" chỉ là 1 nét thẳng đơn lẻ (vd: cạnh trái của hình chữ nhật / lõi sắt đang vẽ
+            // nhiều nét ngay cạnh cuộn dây) → KHÔNG xóa nét và KHÔNG kích hoạt OCR vùng khoanh!
+            const inkOnly = sourceStrokes(enclosed);
+            if (inkOnly.length === 1 && !inkOnly[0].typeset) {
+              const pts = inkOnly[0].points;
+              if (pts.length >= 2) {
+                let pathLen = 0;
+                for (let k = 1; k < pts.length; k++) {
+                  pathLen += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+                }
+                const chordLen = Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y);
+                if (pathLen >= 25 && chordLen / pathLen >= 0.88) return;
+              }
+            }
+
             // Có nội dung bên trong → xóa toàn bộ nét khoanh tròn (1 hoặc 2 nét cung) khỏi bảng Javis!
             setStrokes((prev) => prev.filter((s) => !removeSet.has(s.id)));
 
             // Trích xuất nhanh cục bộ: ƯU TIÊN NẮN HÌNH HỌC SẮC NÉT TẠI CHỖ (< 20ms), KHÔNG tự bịa điểm A/B/O!
-            const inkOnly = sourceStrokes(enclosed);
             if (inkOnly.length > 0 && !looksLikeHandwriting(inkOnly)) {
               const beautified = beautifyGeometryStrokes(inkOnly);
               if (beautified) {
