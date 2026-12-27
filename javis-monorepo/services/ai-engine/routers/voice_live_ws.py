@@ -270,7 +270,7 @@ def build_system_instruction(tts_enabled: bool = False) -> str:
     reply_rule = (
         "Sau khi gọi công cụ xong, xác nhận ngắn gọn 1 câu tự nhiên bằng tiếng Việt (tối đa 12 từ)."
         if tts_enabled
-        else "Chế độ lớp học yên tĩnh (tts=0): ưu tiên gọi đúng công cụ ngay lập tức, không nói dài dòng hay hỏi lại không cần thiết."
+        else "CHẾ ĐỘ THỰC THI IM LẶNG (Action-Only, tts=0): TUYỆT ĐỐI KHÔNG trò chuyện, KHÔNG chào hỏi, KHÔNG giải thích, KHÔNG xác nhận lại bằng lời. Nghe xong ý định giáo viên thì CHỈ gọi đúng công cụ ngay lập tức rồi im lặng."
     )
     return (
         "Bạn là trợ lý điều khiển giọng nói thời gian thực cho hệ thống Bảng trắng & Bảng thông minh Javis.\n"
@@ -977,7 +977,8 @@ async def _run_live_interactions_bridge(
                             full_text = transcript_buffers.get(tid, delta).strip()
                             if speaker == "user" and full_text:
                                 session_state["last_user_transcript"] = full_text
-                            if full_text:
+                            # Chế độ thực thi im lặng (tts=0): không gửi câu trả lời của AI (`speaker == "model"`) ra bảng
+                            if full_text and (speaker == "user" or session_state["tts"]):
                                 await _emit_transcript(channel, source, speaker, full_text, is_final, tid or None, ws)
                             if etype == "output.transcript.stop":
                                 transcript_buffers.pop(tid, None)
@@ -1177,7 +1178,7 @@ async def _run_bidi_live_bridge(
                         session_state["last_user_transcript"] = txt.strip()
                         await _emit_transcript(channel, source, "user", txt, True, None, ws)
                     out_t = _field(sc, "output_transcription")
-                    if out_t and _field(out_t, "text"):
+                    if out_t and _field(out_t, "text") and session_state["tts"]:
                         await _emit_transcript(channel, source, "model", str(_field(out_t, "text")), True, None, ws)
                     if _field(sc, "interrupted"):
                         seen_nonzero_audio = False

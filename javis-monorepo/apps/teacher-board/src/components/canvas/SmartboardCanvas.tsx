@@ -784,14 +784,8 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             setActiveBlueprint(null);
             setLivePhysicsEntities([]);
             livePhysicsStreamRef.current = null;
-          } else if (msg.type === 'VOICE_STATUS') {
-            if (msg.status === 'stopped') {
-              setVoiceNotice((cur) => (cur && cur.startsWith('Đang nghe') ? null : cur));
-            } else if (typeof msg.message === 'string' && msg.message.trim()) {
-              voiceSyncRef.current?.showNotice(msg.message.trim(), msg.status === 'command_sent' ? 4500 : 12000);
-            }
-          } else if (msg.type === 'VOICE_TRANSCRIPT' && msg.speaker === 'user' && typeof msg.text === 'string' && msg.text.trim()) {
-            voiceSyncRef.current?.showNotice(`Bảng trắng: "${msg.text.trim()}"`, msg.isFinal ? 4000 : 10000);
+          } else if (msg.type === 'VOICE_STATUS' || msg.type === 'VOICE_TRANSCRIPT') {
+            // Chế độ thực thi im lặng: không hiện câu trả lời hay banner phản hồi AI lên bảng thông minh
           } else if (msg.type === 'VOICE_COMMAND') {
             const act = String(msg.action || '');
             if (act === 'OPEN_SIM' && typeof msg.templateId === 'string') {
@@ -3541,7 +3535,6 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         { topLeft: true }
       );
       setFormulaInput('');
-      showRemoteVoiceNotice(`Đã dựng hình: ${direct.scene.title}`, 4000);
       return true;
     }
 
@@ -3569,7 +3562,6 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             new Set([latestGeo.id])
           );
           setFormulaInput('');
-          showRemoteVoiceNotice(`Đã cập nhật hình: "${text}"`, 4000);
           return true;
         }
       }
@@ -3635,7 +3627,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
   voiceSyncRef.current = {
     showNotice: showRemoteVoiceNotice,
-    openSim: (templateId, params, noticeText) => {
+    openSim: (templateId, params) => {
       if (!isPreset(templateId)) return;
       const bp = makePresetBlueprint(templateId);
       setIsVoiceQaOpen(false);
@@ -3652,71 +3644,45 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       setSelectedStrokes([]);
       setLassoLoop([]);
       setFormulaInput('');
-      const applied = params ? clampAndPublishVoiceParams(templateId, params) : {};
-      const title = PRESETS[templateId]?.title || templateId;
-      const paramList = Object.entries(applied)
-        .map(([k, v]) => `${k} = ${v}`)
-        .join(', ');
-      const banner = noticeText
-        ? (paramList ? `${noticeText} (${paramList})` : noticeText)
-        : `Đã mở: ${title}${paramList ? ` (${paramList})` : ''}`;
-      showRemoteVoiceNotice(banner, 5000);
+      if (params) clampAndPublishVoiceParams(templateId, params);
     },
     updateParams: (templateId, params) => {
       const tid = templateId && isPreset(templateId) ? templateId : openIdRef.current;
       if (!tid || !isPreset(tid)) return;
-      const applied = clampAndPublishVoiceParams(tid, params);
-      const entries = Object.entries(applied);
-      if (entries.length > 0) {
-        showRemoteVoiceNotice(
-          `Đã cập nhật tham số: ${entries.map(([k, v]) => `${k} = ${v}`).join(', ')}`,
-          4000
-        );
-      }
+      clampAndPublishVoiceParams(tid, params);
     },
-    animateParams: (templateId, cmd, noticeText) => {
+    animateParams: (templateId, cmd) => {
       const tid = templateId && isPreset(templateId) ? templateId : openIdRef.current;
       if (!tid || !isPreset(tid)) return;
       if (openIdRef.current !== tid) {
         voiceSyncRef.current?.openSim(tid);
       }
       voiceParamBus.animate(tid, cmd);
-      showRemoteVoiceNotice(noticeText || 'Đang điều chỉnh mô hình theo lời nói…', 3500);
     },
     visualizeText: (text) => {
       setIsVoiceQaOpen(false);
       if (tryVoiceGeometry(text)) return;
       setFormulaInput(text);
-      showRemoteVoiceNotice(`Đang trực quan: "${text}"`, 3500);
       void handleVisualize(text);
     },
     askBoard: (question) => {
       setVoiceQaQuery(question);
       setVoiceQaNonce((n) => n + 1);
       setIsVoiceQaOpen(true);
-      showRemoteVoiceNotice(`Hỏi đáp AI: "${question}"`, 4500);
     },
     boardControl: (control, mode) => {
       if (control === 'close_sim') {
         setActiveBlueprint(null);
         voiceParamBus.reset();
-        showRemoteVoiceNotice('Đã tắt mô hình.', 2500);
       } else if (control === 'toggle_3d') {
         const m = mode || 'toggle';
         window.dispatchEvent(new CustomEvent('javis:view3d', { detail: { mode: m } }));
-        showRemoteVoiceNotice(
-          m === '3d' ? 'Đã chuyển sang 3D.' : m === '2d' ? 'Đã chuyển về 2D.' : 'Đã đổi góc nhìn 2D/3D.',
-          2500
-        );
       } else if (control === 'clear_board') {
         handleClear();
-        showRemoteVoiceNotice('Đã xóa bảng.', 2500);
       } else if (control === 'undo') {
         handleUndo();
-        showRemoteVoiceNotice('Đã hoàn tác.', 2500);
       } else if (control === 'next_page') {
         addPage();
-        showRemoteVoiceNotice('Đã chuyển sang trang bảng mới.', 2500);
       }
     },
     handleUtterance: (text, isFinal = true) => {

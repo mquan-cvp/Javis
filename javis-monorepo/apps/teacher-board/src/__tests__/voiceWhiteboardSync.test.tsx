@@ -190,7 +190,7 @@ describe('Bảng thông minh nhận lệnh giọng nói từ Bảng trắng qua 
     expect(sliderVal('h')).toBe(5);
   });
 
-  it('xử lý VOICE_COMMAND ASK_BOARD và VOICE_TRANSCRIPT', () => {
+  it('xử lý VOICE_COMMAND ASK_BOARD và ẩn banner phản hồi AI ở chế độ thực thi im lặng', () => {
     render(<SmartboardCanvas />);
     const ws = getSyncSocket();
 
@@ -202,7 +202,7 @@ describe('Bảng thông minh nhận lệnh giọng nói từ Bảng trắng qua 
         isFinal: true,
       });
     });
-    expect(screen.getByTestId('voice-notice-banner').textContent).toContain('Giải thích vì sao vật nổi?');
+    expect(screen.queryByTestId('voice-notice-banner')).toBeNull();
 
     act(() => {
       ws.emitJson({
