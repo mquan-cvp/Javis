@@ -3559,11 +3559,13 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
     const step = applyVoiceGeometryStep(existingGeo, text);
     if (!step.handled) return false;
-    // Vi phạm bất đẳng thức hình học → giữ nguyên hình hợp lệ cũ, không dán số đo vô lý
-    if (step.upsert.length === 0) return true;
+    // Vi phạm bất đẳng thức hình học hoặc gán lại cùng giá trị → giữ nguyên hình hợp lệ cũ (nhưng vẫn cho phép xóa hình khi replaceIds > 0)
+    if (step.upsert.length === 0 && step.replaceIds.length === 0) return true;
 
     setActiveBlueprint(null);
     setRoutePick(null);
+    setRecogChip(null);
+    setVoiceNotice(null);
     const replaceSet = new Set(step.replaceIds);
     const madeStrokes: Stroke[] = step.upsert.map((fig) => {
       const upTo = fig.scene.parts.length - 1;
@@ -3601,7 +3603,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
   // Nhận diện câu nói thuộc ngữ cảnh hình học để không bao giờ rơi sang fallback mở đồ thị y = 2x + 1 không liên quan
   const isGeometryVoiceUtterance = (text: string): boolean =>
-    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|giao\s+của|cắt\s+nhau|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2})|\b[A-Z]{2}\s*(?:dài|có độ dài|bằng|=)\s*\d)/iu.test(text);
+    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|giao\s+của|cắt\s+nhau|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2})|(?:đổi|sửa|chỉnh)\s+(?:lại\s+)?(?:cạnh\s+|đoạn\s+)?[A-Za-z]{2}\b|\b[A-Z]{2}\s*(?:dài|có độ dài|bằng|=|thành|còn|về|sang)\s*-?\d)/iu.test(text);
 
   // Chỉ gọi handleVisualize(text) từ giọng nói khi câu có biểu thức đồ thị/hàm số hoặc phương trình hóa học rõ ràng
   const isExplicitNonGeoVisual = (text: string): boolean =>
@@ -3679,6 +3681,8 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         }
       }
       voiceParamBus.reset(templateId);
+      setRecogChip(null);
+      setVoiceNotice(null);
       setActiveBlueprint(bp);
       setSelectedStrokes([]);
       setLassoLoop([]);
@@ -3793,12 +3797,8 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             voiceSyncRef.current?.openSim(sp.templateId, hasParams ? sp.params : undefined);
           } else if (hasParams) {
             voiceSyncRef.current?.updateParams(sp.templateId, sp.params);
-          } else {
-            showRemoteVoiceNotice(`Đang mở: ${PRESETS[sp.templateId]?.title || sp.templateId}`, 3500);
           }
-          if (sp.warnings.length > 0) {
-            showRemoteVoiceNotice(sp.warnings[0], 5000);
-          }
+          // Chế độ Action-Only im lặng: tuyệt đối không bật banner/toast phản hồi AI khi chạy giọng nói từ bảng trắng.
         });
         return;
       }

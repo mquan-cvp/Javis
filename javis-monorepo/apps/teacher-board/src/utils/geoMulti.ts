@@ -44,10 +44,10 @@ export interface VoiceGeometryStepResult {
 export const DEFAULT_BOARD_BOUNDS: GeoBox = {x0: 110, y0: 100, x1: 980, y1: 760};
 
 const FIGURE_STARTER_BODY =
-  '(?:(?:cho|vẽ|dựng|vẽ\\s+thêm|thêm)\\s+)?(?:một\\s+)?(?:tam giác|tứ giác|ngũ giác|lục giác|hình\\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ|đường tròn)\\b';
+  '(?:(?:cho|vẽ|ve|dựng|dung|vẽ\\s+thêm|ve\\s+them|thêm|them)\\s+)?(?:(?:một|mot)\\s+)?(?:tam gi[aá]c|t[uứ] gi[aá]c|ng[uũ] gi[aá]c|l[uụ]c gi[aá]c|h[iì]nh\\s+(?:vu[oô]ng|ch[uữ] nh[aậ]t|b[iì]nh h[aà]nh|thoi|thang|ch[oó]p|h[oộ]p|l[aậ]p ph[uư][oơ]ng|l[aă]ng tr[uụ]|n[oó]n|tr[uụ]|c[aầ]u)|t[uứ] di[eệ]n|l[aă]ng tr[uụ]|[đd][uư][oờ]ng tr[oò]n)(?![\\p{L}])';
 
 const HAS_BASE_FIGURE_RE = new RegExp(
-  '(?:tam giác|tứ giác|ngũ giác|lục giác|hình\\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ|đường tròn)\\b',
+  '(?:tam gi[aá]c|t[uứ] gi[aá]c|ng[uũ] gi[aá]c|l[uụ]c gi[aá]c|h[iì]nh\\s+(?:vu[oô]ng|ch[uữ] nh[aậ]t|b[iì]nh h[aà]nh|thoi|thang|ch[oó]p|h[oộ]p|l[aậ]p ph[uư][oơ]ng|l[aă]ng tr[uụ]|n[oó]n|tr[uụ]|c[aầ]u)|t[uứ] di[eệ]n|l[aă]ng tr[uụ]|[đd][uư][oờ]ng tr[oò]n)(?![\\p{L}])',
   'iu',
 );
 
@@ -61,7 +61,7 @@ const RELATIONAL_RIGHT_RE =
   /^\s*(?:(?:cho|vẽ|dựng)\s+)?(?:đường tròn\s+(?:ngoại tiếp|nội tiếp|đường kính\s+[A-Z]'?[A-Z]'?)|tam giác\s+[A-Z]{3}\s+nội tiếp)/iu;
 
 const SPLIT_CANDIDATE_RE = new RegExp(
-  `(?:,\\s*|\\s+)(?:cùng\\s+với|và|với)\\s+(?=${FIGURE_STARTER_BODY})`,
+  `(?:,\\s*(?:và|va)\\s+|,\\s*|\\s+)(?:cùng\\s+với|cung\\s+voi|và|va|với|voi)\\s+(?=${FIGURE_STARTER_BODY})|,\\s+(?=${FIGURE_STARTER_BODY})`,
   'giu',
 );
 
@@ -168,15 +168,46 @@ export function layoutFiguresSideBySide(
   const maxW = bounds.x1 - bounds.x0;
   const maxH = bounds.y1 - bounds.y0;
 
+  // Nếu nhiều hình cùng có số đo thực tế (cm / bán kính > 1), dùng chung một hệ số tỉ lệ `view.k` (px/cm)
+  // để độ dài pixel giữa các hình phản ánh đúng tỉ số độ dài thật (vd: AB = 5 cm và HG = 10 cm ⇒ HG_px / AB_px = 2.0)
+  const metricFlags = items.map(
+    (it) =>
+      (it.scene.measures?.length ?? 0) > 0 ||
+      Boolean(it.scene.rigid) ||
+      (it.scene.circles?.length ?? 0) > 0,
+  );
+  const metricIndices = metricFlags.map((ok, i) => (ok ? i : -1)).filter((i) => i >= 0);
+  let normalizedItems = items;
+  if (metricIndices.length >= 2) {
+    const sharedK = Math.min(...metricIndices.map((i) => items[i].scene.view.k));
+    normalizedItems = items.map((it, i) =>
+      metricFlags[i]
+        ? {
+            ...it,
+            scene: {
+              ...it.scene,
+              view: {...it.scene.view, k: sharedK},
+            },
+          }
+        : it,
+    );
+  }
+
   // Đo kích thước tự nhiên của từng hình ở góc (0, 0)
-  let scaled = items.map((it) => {
+  let scaled = normalizedItems.map((it) => {
     const L0 = layoutGeo(it.scene, it.scene.parts.length - 1, {x: 0, y: 0});
-    // Nếu hình đơn vượt chiều cao khung → thu đều để nằm gọn trong khung
-    const hFactor = L0.h > maxH ? (maxH - 20) / L0.h : 1;
-    const sc = hFactor < 1 ? cloneWithScale(it.scene, hFactor) : it.scene;
-    const L = hFactor < 1 ? layoutGeo(sc, sc.parts.length - 1, {x: 0, y: 0}) : L0;
-    return {...it, scene: sc, nat: L};
+    return {...it, scene: it.scene, nat: L0};
   });
+
+  // Nếu có hình vượt chiều cao khung → thu ĐỀU tất cả hình theo cùng 1 hệ số để bảo toàn tỉ lệ chung `px/cm`
+  const maxNatH = Math.max(...scaled.map((it) => it.nat.h));
+  if (maxNatH > maxH) {
+    const hFactor = Math.max(0.15, (maxH - 24 - 64) / Math.max(1, maxNatH - 64));
+    scaled = scaled.map((it) => {
+      const sc = cloneWithScale(it.scene, hFactor);
+      return {...it, scene: sc, nat: layoutGeo(sc, sc.parts.length - 1, {x: 0, y: 0})};
+    });
+  }
 
   // Nếu tổng chiều rộng ngang vượt khung → thu đều `view.k` (tính trừ phần lề PAD cố định của layoutGeo) để đặt ngang vừa khít khung
   for (let pass = 0; pass < 3; pass++) {
@@ -262,7 +293,7 @@ function hasSceneChanged(prev: GeoScene, next: GeoScene): boolean {
 }
 
 const isMetricRejection = (ignored: string[]) =>
-  ignored.some((s) => /Vi phạm bất đẳng thức|phải lớn hơn cạnh góc vuông/i.test(s));
+  ignored.some((s) => /Vi phạm bất đẳng thức|phải lớn hơn|vượt quá đường kính/i.test(s));
 
 /**
  * Xử lý 1 lượt nói nối tiếp trên trạng thái bảng hiện tại (hỗ trợ cả 1 hình lẫn nhiều hình độc lập):
@@ -278,6 +309,36 @@ export function applyVoiceGeometryStep(
 ): VoiceGeometryStepResult {
   const text = (utterance || '').trim();
   if (!text) return {handled: false, figures: existing, replaceIds: [], upsert: []};
+
+  // 0) Xóa sạch cả bảng hoặc xóa cục bộ 1 hình cụ thể ("xóa tam giác HGK", "xóa đường tròn O")
+  if (existing.length > 0 && /^\s*(?:xóa|bỏ|ẩn)\s+(?:hết|toàn bộ|tất cả|cả bảng|bảng)\s*$/iu.test(text)) {
+    return {
+      handled: true,
+      figures: [],
+      replaceIds: existing.map((f) => f.id),
+      upsert: [],
+    };
+  }
+  if (existing.length > 0 && /^\s*(?:xóa|bỏ|ẩn)\s+(?:tam giác|tứ giác|hình|đường tròn)(?![\p{L}])/iu.test(text)) {
+    const delPts = extractPointNames(text);
+    if (delPts.size > 0) {
+      const target = existing.find((f) => {
+        const fp = Object.keys(f.scene.pts).filter((n) => !n.startsWith('#'));
+        return fp.some((p) => delPts.has(p));
+      });
+      if (target) {
+        const rest = existing.filter((f) => f.id !== target.id);
+        return {
+          handled: true,
+          figures: rest,
+          replaceIds: [target.id],
+          upsert: [],
+        };
+      }
+    }
+    // Lệnh xóa gọi tên hình không tồn tại trên bảng → bỏ qua an toàn, TUYỆT ĐỐI không dựng hình mới từ câu "xóa ..."
+    return {handled: true, figures: existing, replaceIds: [], upsert: []};
+  }
 
   const chunks = splitIndependentFigures(text);
 
@@ -301,7 +362,7 @@ export function applyVoiceGeometryStep(
   // 2) Định vị hình mục tiêu trong danh sách hình đang có nếu câu nói tham chiếu đỉnh của một hình cụ thể
   const refPts = extractPointNames(text);
   const startsNew = STARTS_BASE_FIGURE_RE.test(text);
-  const explicitAdd = /^\s*(?:vẽ\s+thêm|thêm|kèm(?:\s+theo)?)\b/iu.test(text);
+  const explicitAdd = /^\s*(?:vẽ\s+thêm|thêm|kèm(?:\s+theo)?)(?![\p{L}])/iu.test(text);
 
   const findBestTarget = (): BoardGeoFigure | null => {
     if (!existing.length) return null;
@@ -337,7 +398,19 @@ export function applyVoiceGeometryStep(
       }
       return null;
     }
-    if (!hasSceneChanged(target.scene, res.scene)) return null;
+    if (!hasSceneChanged(target.scene, res.scene)) {
+      // Nếu câu nói chỉ gán lại cùng một giá trị số đo tương đương (vd "AC = 2 cm" -> "AC = 20 mm")
+      // hoặc nối 2 điểm đã có đoạn nối trên hình (vd "nối A và H" sau khi H là chân đường cao từ A) → vẫn coi là đã xử lý hợp lệ
+      const normUtter = normalizeProblem(text);
+      const isIdempotentCmd =
+        /(?<![A-Za-z'])[A-Z]'?[A-Z]'?\s*=\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m)?(?![\p{L}A-Za-z'°])/u.test(normUtter) ||
+        /(?:bán kính|đường kính|cạnh)\s*(?:=|bằng|dài)?\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m)?/iu.test(normUtter) ||
+        /(?:nối|kẻ|vẽ)\s+(?:đoạn\s+|đường\s+)?(?:(?:điểm\s+)?[A-Z]'?\s*(?:và|với|,)\s*(?:điểm\s+)?[A-Z]'?|[A-Z]'?[A-Z]'?)/iu.test(normUtter);
+      if (isIdempotentCmd) {
+        return {handled: true, figures: existing, replaceIds: [], upsert: []};
+      }
+      return null;
+    }
 
     const updatedRaw = makeLayoutFigure(target.id, res.scene, combined, target.origin);
     const others = existing.filter((f) => f.id !== target.id);
@@ -375,7 +448,7 @@ export function applyVoiceGeometryStep(
     const target = findBestTarget();
     // Nếu câu nói tham chiếu đỉnh của hình đã có và KHÔNG mở đầu bằng tên đa giác/khối độc lập mới
     // (hoặc là đường tròn gắn vào đỉnh đã có như "Vẽ đường tròn đường kính AH") → ưu tiên ghép vào đúng hình đó
-    const startsNewPolygon = /^\s*(?:cho\s+|vẽ\s+)?(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ)\b/iu.test(text);
+    const startsNewPolygon = /^\s*(?:cho\s+|vẽ\s+)?(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ)(?![\p{L}])/iu.test(text);
     if (target && !startsNewPolygon) {
       const upd = tryUpdateTarget(target);
       if (upd) return upd;

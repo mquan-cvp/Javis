@@ -683,13 +683,13 @@ export const InlineShape: React.FC<Props> = ({stroke, boardScale, picked, onChan
                       ny = -ny;
                     }
                   }
-                  // Cạnh rất ngắn (chênh tỉ lệ lớn, vd 5 cm vs 0,2 cm): đẩy nhãn ra xa hơn + vạch dẫn mảnh
-                  const push = L < 32 ? 32 : L < 60 ? 22 : 16;
+                  // Cạnh rất ngắn (< 45 px, chênh tỉ lệ lớn vd 5 cm vs 0,2 cm): đẩy nhãn ra xa hơn + vạch dẫn mảnh
+                  const push = L < 45 ? 32 : L < 65 ? 22 : 16;
                   const tx = mx + nx * push;
                   const ty = my + ny * push;
                   return (
                     <g key={`ms${mi}`} style={{pointerEvents: 'none'}}>
-                      {L < 32 && <line x1={mx} y1={my} x2={mx + nx * (push - 8)} y2={my + ny * (push - 8)} stroke="#D97706" strokeWidth={1} strokeDasharray="2 2" opacity={0.85} />}
+                      {L < 45 && <line data-testid="geo-measure-leader" x1={mx} y1={my} x2={mx + nx * (push - 8)} y2={my + ny * (push - 8)} stroke="#D97706" strokeWidth={1} strokeDasharray="2 2" opacity={0.85} />}
                       <text data-testid="geo-pinned-measure" x={tx} y={ty} textAnchor="middle" dominantBaseline="central" {...tag}>{val}</text>
                     </g>
                   );

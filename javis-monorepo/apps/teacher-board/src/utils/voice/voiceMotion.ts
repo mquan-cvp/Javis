@@ -63,8 +63,8 @@ function findMatchingControl(folded: string, ctls: Control[], openId: string): C
     if (/vi tri|loi sat|lech tam/.test(lbl) && /loi sat|cuon sat|thanh sat|vi tri/.test(folded)) score += 6;
     if (/dong dien/.test(lbl) && /dong dien|cuong do|ampe/.test(folded)) score += 6;
     if (/so vong/.test(lbl) && /so vong|vong day/.test(folded)) score += 6;
-    if (/do sau/.test(lbl) && /do sau|sau hon|sau them|nong hon|nhung sau|chim|nhan chim|kich day|mat thoang|xuong sau/.test(folded)) score += 6;
-    if (/khoi luong rieng.*vat/.test(lbl) && /vat|nang hon|nhe hon/.test(folded)) score += 5;
+    if (/do sau/.test(lbl) && /do sau|sau hon|sau them|sau nhat|nong hon|nhung sau|chim|nhan chim|kich day|mat thoang|xuong sau/.test(folded)) score += 10;
+    if (/khoi luong rieng.*vat/.test(lbl) && /vat|nang hon|nhe hon/.test(folded) && !/do sau|sau hon|sau them|sau nhat|xuong sau|chim|kich day|mat thoang/.test(folded)) score += 5;
     if (/khoi luong rieng.*chat long/.test(lbl) && /chat long|nuoc|dau/.test(folded)) score += 5;
 
     if (score > bestScore) {
@@ -151,7 +151,7 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
   // 4) Điều khiển vị trí lõi sắt x (trượt mượt như có người kéo)
   // 4.0a) Đẩy vô đẩy ra / đưa vào rút ra / di chuyển qua lại liên tục
   if (
-    /\b(?:day\s*(?:vo|vao)\s*(?:roi\s*)?(?:day|keo|rut|dua)\s*ra|(?:day|keo|rut|dua)\s*ra\s*(?:roi\s*)?(?:day|dua|keo)\s*(?:vo|vao)|dua\s*(?:vo|vao)\s*(?:dua|rut|keo)\s*ra|ra\s*(?:vo|vao)\s*lien tuc|(?:vo|vao)\s*ra\s*lien tuc|qua\s*lai|tien\s*lui|day\s*qua\s*day\s*lai|keo\s*ra\s*keo\s*(?:vo|vao))\b/.test(
+    /\b(?:day\s*(?:(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+)?(?:vo|vao)\s*(?:roi\s*)?(?:day|keo|rut|dua)\s*ra|(?:day|keo|rut|dua)\s*(?:(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+)?ra\s*(?:roi\s*)?(?:day|dua|keo)\s*(?:vo|vao)|dua\s*(?:(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+)?(?:vo|vao)\s*(?:dua|rut|keo)\s*ra|ra\s*(?:vo|vao)\s*lien tuc|(?:vo|vao)\s*ra\s*lien tuc|qua\s*lai|tien\s*lui|day\s*qua\s*day\s*lai|keo\s*ra\s*keo\s*(?:vo|vao))\b/.test(
       folded,
     )
   ) {
@@ -188,7 +188,7 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
     /\b(?:tien gan|lai gan|gan hon|gan lai|sat hon|sat lai|tien vao|tien vo|di vao|di vo|nhich vao|nhich vo|dich gan|xich gan|xich lai|di chuyen gan|chay gan|chay lai gan|day vao|day vo|dua vao|dua vo|keo vo)\b/.test(
       folded,
     ) ||
-    /\b(?:day|dua|keo|tien)\s+(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+(?:vo|vao)\b/.test(folded) ||
+    /\b(?:day|dua|keo|tien|nhich)\s+(?:cuc|loi|thanh|cuon)\s+(?:sat|thep)\s+(?:vo|vao)\b/.test(folded) ||
     (/\bgan\b/.test(folded) && /\b(?:cuon day|ong day|nam cham)\b/.test(folded))
   ) {
     const amt = extractRelativeAmount(folded);

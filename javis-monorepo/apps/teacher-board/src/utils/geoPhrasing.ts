@@ -10,6 +10,27 @@ export function expandPhrasing(text0: string): string {
   // đường trung trực: phải đổi TRƯỚC luật "XY cắt ZW tại P" bên dưới (nếu không "trung trực của CE cắt AH tại N" thành "CE giao AH tại N")
   const TT = `(?:[Đđ]ường\\s*)?trung trực\\s*(?:của\\s*)?(?:đoạn thẳng\\s*|đoạn\\s*|cạnh\\s*)?(${SEG})`;
   const LN = '(?:đường thẳng\\s*|cạnh\\s*|tia\\s*|đoạn thẳng\\s*)?';
+  // "tâm nội tiếp" / "tâm ngoại tiếp" (thiếu chữ "đường tròn") → "tâm đường tròn nội/ngoại tiếp"
+  t = t.replace(/tâm\s+(nội|ngoại)\s+tiếp(?![\p{L}])/gu, 'tâm đường tròn $1 tiếp');
+  // "MN song song BC cắt AC tại N" (viết tắt thiếu "đường thẳng qua M") → "đường thẳng qua M song song BC cắt AC tại N"
+  t = t.replace(
+    new RegExp(`(?<![\\p{L}A-Z'])(${PT})(${PT})\\s+song song\\s+(?:với\\s*)?${LN}(${SEG})\\s*,?\\s*cắt\\s*${LN}(${SEG})\\s*(?:tại|ở)\\s*(?:điểm\\s*)?\\2(?![\\p{L}A-Z'])`, 'gu'),
+    'đường thẳng qua $1 song song $3 cắt $4 tại $2',
+  );
+  // "hai đường tròn tâm O và (tâm) O'" → "hai đường tròn (O) và (O')"
+  t = t.replace(new RegExp(`hai\\s+đường tròn\\s+tâm\\s+(${PT})\\s+và\\s+(?:tâm\\s+)?(${PT})(?![\\p{L}A-Z'])`, 'gu'), 'hai đường tròn ($1) và ($2)');
+  // "trọng tâm đáy ABC" → "trọng tâm tam giác ABC"
+  t = t.replace(new RegExp(`trọng tâm\\s+đáy\\s+((?:${PT}){3})(?![\\p{L}A-Z'])`, 'gu'), 'trọng tâm tam giác $1');
+  // "… với AH là đường cao" → "; AH là đường cao" để phân tách thành 2 mệnh đề độc lập
+  t = t.replace(new RegExp(`\\s+với\\s+(?=${SEG}\\s+là\\s+(?:đường\\s*)?(?:cao|trung tuyến|phân giác)(?![\\p{L}]))`, 'gu'), '; ');
+  // "Đường thẳng qua A song song/vuông góc BC, đường thẳng qua C song song/vuông góc AB cắt nhau tại D"
+  t = t.replace(
+    new RegExp(
+      `(?:[Đđ]ường thẳng\\s*)?(?:đi\\s*)?qua\\s*(?:điểm\\s*)?(${PT})\\s*(?:,|và)?\\s*(song song|vuông góc)\\s*(?:với\\s*)?${LN}(${SEG})\\s*(?:,|và)\\s*(?:[Đđ]ường thẳng\\s*)?(?:đi\\s*)?qua\\s*(?:điểm\\s*)?(${PT})\\s*(?:,|và)?\\s*(song song|vuông góc)\\s*(?:với\\s*)?${LN}(${SEG})\\s*cắt nhau\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})(?![\\p{L}A-Z'])`,
+      'gu',
+    ),
+    '$7 là giao hai đường qua $1 $2 $3 cùng qua $4 $5 $6',
+  );
   // "Đường thẳng qua (điểm) A (và) song song với (đường thẳng) BC cắt (đường) trung trực của CE tại K"
   t = t.replace(new RegExp(`(?:[Đđ]ường thẳng\\s*)?(?:đi\\s*)?qua\\s*(?:điểm\\s*)?(${PT})\\s*(?:,|và)?\\s*(song song|vuông góc)\\s*(?:với\\s*)?${LN}(${SEG})\\s*,?\\s*cắt\\s*${TT}\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})(?![\\p{L}A-Z'])`, 'gu'), '$5 là giao trung trực $4 với đường qua $1 $2 $3');
   // "Đường trung trực của (đoạn thẳng) CE cắt (đường thẳng) AH tại (điểm) N"
@@ -64,8 +85,11 @@ export function expandPhrasing(text0: string): string {
   t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${SEG})\\s*(?:vuông góc|⊥)\\s*(?:với\\s*)?(${SEG})\\s*tại\\s*(?:điểm\\s*)?(${PT})(?![\\p{L}A-Z'])`, 'gu'), (w: string, a: string, b: string, p: string, off: number, all: string) =>
     /chứng minh|cm/iu.test(all.slice(Math.max(0, all.lastIndexOf('.', off), all.lastIndexOf('\n', off)), off)) && !new RegExp(`(?<![\\p{L}'])(?:[A-Z]'?)*${p}(?!')`, 'u').test(all.slice(0, off)) && !a.includes(p) && !b.includes(p) ? `${w}; ${a} giao ${b} tại ${p}` : w,
   );
-  // các đường trung tuyến BM, CN cắt nhau tại G (expandLore sẽ đổi "cắt nhau" thành "giao" làm mất chữ "trung tuyến")
-  t = t.replace(new RegExp(`(?:các\\s*)?(?:đường\\s*)?trung tuyến\\s*([A-Z]'?[A-Z]'?)\\s*(?:,|và)\\s*([A-Z]'?[A-Z]'?)\\s*cắt nhau\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})`, 'gu'), 'trung tuyến $1; trung tuyến $2; $3 là trọng tâm');
+  // các đường trung tuyến BM, (trung tuyến) CN cắt nhau tại G (expandLore sẽ đổi "cắt nhau" thành "giao" làm mất chữ "trung tuyến")
+  t = t.replace(new RegExp(`(?:các\\s*)?(?:đường\\s*)?trung tuyến\\s*([A-Z]'?[A-Z]'?)\\s*(?:,|và)\\s*(?:(?:đường\\s*)?trung tuyến\\s*)?([A-Z]'?[A-Z]'?)\\s*cắt nhau\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})`, 'gu'), 'trung tuyến $1; trung tuyến $2; $3 là trọng tâm');
+  // "phân giác AD, trung tuyến BM cắt nhau tại K" (và ngược lại)
+  t = t.replace(new RegExp(`(?:đường\\s*)?phân giác\\s*([A-Z]'?[A-Z]'?)\\s*(?:,|và)\\s*(?:đường\\s*)?trung tuyến\\s*([A-Z]'?[A-Z]'?)\\s*cắt nhau\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})`, 'gu'), 'phân giác $1; trung tuyến $2; $1 giao $2 tại $3');
+  t = t.replace(new RegExp(`(?:đường\\s*)?trung tuyến\\s*([A-Z]'?[A-Z]'?)\\s*(?:,|và)\\s*(?:đường\\s*)?phân giác\\s*([A-Z]'?[A-Z]'?)\\s*cắt nhau\\s*(?:tại|ở)\\s*(?:điểm\\s*)?(${PT})`, 'gu'), 'trung tuyến $1; phân giác $2; $1 giao $2 tại $3');
   // K là điểm đối xứng của/với H qua BC (hoặc qua điểm O)
   t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${PT})\\s*(?:là\\s*)?(?:điểm\\s*)?(?:là\\s*)?đối xứng\\s*(?:của|với)\\s*(?:điểm\\s*)?(${PT})\\s*qua`, 'gu'), '$1 đối xứng với $2 qua');
   // D là chân đường phân giác (trong) kẻ từ/của góc A

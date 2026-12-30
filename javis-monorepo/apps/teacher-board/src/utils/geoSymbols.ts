@@ -228,8 +228,16 @@ export function expandSymbols(t0: string): string {
   // ---- cung: "⌢BC nhỏ" (cleanHandwritten đã đổi "⌢BC" → "cung BC")
   t = t.replace(re(`cung\\s*(${SEG})\\s*(nhỏ|lớn)(?![\\p{L}])`), 'cung $2 $1');
 
-  // ---- đường tròn ghi tắt
-  t = t.replace(re(`(\\(\\s*${PT}\\s*[;,]\\s*(?:[Rr]\\s*=\\s*)?\\d+(?:[.,]\\d+)?)\\s*(?:cm|dm|mm|m)\\s*\\)`), '$1)');
+  // ---- đường tròn ghi tắt: quy đổi đơn vị mm/dm/m → cm ngay trong dấu ngoặc (O; 30 mm) → (O; 3)
+  t = t.replace(
+    re(`(\\(\\s*${PT}\\s*[;,]\\s*(?:[Rr]\\s*=\\s*)?)(\\d+(?:[.,]\\d+)?)\\s*(cm|dm|mm|m)\\s*\\)`),
+    (_m: string, head: string, numStr: string, unit: string) => {
+      const v = parseFloat(numStr.replace(',', '.'));
+      const factor = unit === 'mm' ? 0.1 : unit === 'dm' ? 10 : unit === 'm' ? 100 : 1;
+      const cm = Number((v * factor).toFixed(6));
+      return `${head}${cm})`;
+    },
+  );
   t = t.replace(re(`(?<!đường tròn\\s*)(?<![\\p{L}])[Nn]ửa\\s*(?=${CIRC})`), 'nửa đường tròn ');
   // "(O; BC/2)" = đường tròn (O) đường kính BC; "(A; AH)" = đường tròn tâm A bán kính AH
   t = t.replace(re(`(?:đường tròn\\s*)?\\(\\s*(${PT})\\s*[;,]\\s*(?:(${SEG})\\s*/\\s*2|\\(\\(\\s*(${SEG})\\s*\\)/\\(\\s*2\\s*\\)\\))\\s*\\)`), (_w: string, o: string, s1?: string, s2?: string) => `đường tròn (${o}) đường kính ${s1 ?? s2}`);
