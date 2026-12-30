@@ -18,6 +18,7 @@ import { looksLikeWords, matchViName } from '../../utils/viKeywords';
 import { InlineShape } from './InlineShape';
 import { GeometryProblemPanel, type GeoPickConfig, type GeoController } from './GeometryProblemPanel';
 import { buildScene, parseGeometryProblem, parseRichestGeometry, type GeoScene } from '../../utils/geometryProblem';
+import { applyVoiceGeometryStep, type BoardGeoFigure } from '../../utils/geoMulti';
 import { logQuality, type QualityEvent } from '../../utils/qualityEvents';
 import { attachInkToScene } from '../../utils/geoInkAttach';
 import { blankConstruction, circleFigureText, fitSceneToBox, roundSolidText, draggablePoints, freePoints, layoutGeo, partChips, planeTextWithCoords, selectPartUpTo, setLabelOffset, sketchPlaneTitle, sketchSolidTitle, showUpTo, solidFigureFromSketch, togglePart, type SolidFigure } from '../../utils/geoTools';
@@ -3539,75 +3540,63 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     'server-unavailable': 'Nhận giọng nói chưa dùng được lúc này. Thầy cô gõ câu hỏi vào ô Hỏi đáp nhé.',
     other: 'Chưa nhận được giọng nói. Chạm mic để thử lại.',
   };
-  // Dựng hình học từ lời nói (hỗ trợ cả vẽ hình mới lẫn nối tiếp từng bước vào hình đang có trên bảng, vd: "D là trung điểm của AB")
+  // Dựng hình học từ lời nói (hỗ trợ cả đa hình độc lập, quy đổi mm/dm/m → cm, đúng tỉ lệ thật & cập nhật nối tiếp đúng từng hình)
   const tryVoiceGeometry = (text: string): boolean => {
-    const latestGeo = [...strokesRef.current].reverse().find((s) => s.shape?.geo?.source);
-
-    const tryMergeIntoLatest = (): boolean => {
-      if (!latestGeo?.shape?.geo?.source) return false;
-      const prevScene = latestGeo.shape.geo.scene;
-      const combined = `${latestGeo.shape.geo.source}; ${text}`;
-      const merged = parseRichestGeometry([combined]);
-      if (!merged) return false;
-      const coordsChanged = Object.keys(merged.scene.pts).some((k) => {
-        const a = prevScene.pts[k];
-        const b = merged.scene.pts[k];
-        return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1e-3;
+    const existingGeo: BoardGeoFigure[] = strokesRef.current
+      .filter((s) => Boolean(s.shape?.geo?.source))
+      .map((s) => {
+        const g = s.shape!.geo!;
+        const L = layoutGeo(g.scene, g.scene.parts.length - 1, g.origin);
+        return {
+          id: s.id,
+          scene: g.scene,
+          src: g.source,
+          origin: g.origin,
+          layout: L,
+          box: { x0: L.ax, y0: L.ay, x1: L.ax + L.w, y1: L.ay + L.h },
+        };
       });
-      const measuresChanged = (merged.scene.measures?.length ?? 0) > (prevScene.measures?.length ?? 0);
-      const addedSomething =
-        Object.keys(merged.scene.pts).length > Object.keys(prevScene.pts).length ||
-        merged.scene.edges.length > prevScene.edges.length ||
-        merged.scene.aux.length > prevScene.aux.length ||
-        merged.scene.parts.length > prevScene.parts.length ||
-        (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0) ||
-        coordsChanged ||
-        measuresChanged;
-      if (!addedSomething) return false;
-      setActiveBlueprint(null);
-      setRoutePick(null);
-      insertGeoFigure(
-        merged.scene,
-        merged.scene.parts.length - 1,
-        combined,
-        latestGeo.shape.geo.origin,
-        new Set([latestGeo.id])
-      );
-      setFormulaInput('');
-      return true;
-    };
 
-    // Nếu trên bảng đang có hình học và câu nói mới tham chiếu đỉnh có sẵn của hình đó (vd: "Vẽ đường tròn đường kính AH")
-    // mà không mở đầu bằng tên đa giác/khối độc lập mới → ưu tiên ghép nối tiếp vào hình hiện tại trước.
-    if (latestGeo?.shape?.geo?.source) {
-      const existingPts = Object.keys(latestGeo.shape.geo.scene.pts).filter((n) => !n.startsWith('#'));
-      const startsNewBasePolygon = /^\s*(?:cho\s+|vẽ\s+)?(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|lăng trụ)\b/iu.test(text);
-      const upperTokens = new Set((text.match(/[A-Z]'?/g) ?? []));
-      const referencesExisting = existingPts.some((pt) => upperTokens.has(pt));
-      if (!startsNewBasePolygon && referencesExisting && tryMergeIntoLatest()) {
-        return true;
-      }
-    }
+    const step = applyVoiceGeometryStep(existingGeo, text);
+    if (!step.handled) return false;
+    // Vi phạm bất đẳng thức hình học → giữ nguyên hình hợp lệ cũ, không dán số đo vô lý
+    if (step.upsert.length === 0) return true;
 
-    const direct = parseRichestGeometry([text]);
-    if (direct) {
-      setActiveBlueprint(null);
-      setRoutePick(null);
-      insertGeoFigure(
-        direct.scene,
-        direct.scene.parts.length - 1,
-        direct.src,
-        latestGeo?.shape?.geo?.origin ?? { x: 440, y: 140 },
-        latestGeo ? new Set([latestGeo.id]) : undefined,
-        { topLeft: !latestGeo }
-      );
-      setFormulaInput('');
-      return true;
-    }
+    setActiveBlueprint(null);
+    setRoutePick(null);
+    const replaceSet = new Set(step.replaceIds);
+    const madeStrokes: Stroke[] = step.upsert.map((fig) => {
+      const upTo = fig.scene.parts.length - 1;
+      const L = layoutGeo(fig.scene, upTo, fig.origin);
+      const id = `geo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      return {
+        id,
+        points: [{ x: L.ax, y: L.ay }],
+        color: strokeColor || '#18181B',
+        width: 3,
+        typeset: { latex: '', text: fig.scene.title, size: 20, w: L.w, h: L.h },
+        shape: {
+          kind: 'solid',
+          title: fig.scene.title,
+          sketch: L.sketch,
+          geo: { scene: fig.scene, upTo, origin: fig.origin, source: fig.src },
+        },
+      };
+    });
 
-    // Nếu câu nói là mệnh đề bổ sung ("D là trung điểm của AB", "nối D với E", "kẻ phân giác AD"...)
-    // → ghép nối tiếp vào hình học gần nhất đang có trên bảng và cập nhật ngay tại chỗ!
-    return tryMergeIntoLatest();
+    saveToUndo();
+    setStrokes((prev) => {
+      const next = [...prev.filter((q) => !replaceSet.has(q.id)), ...madeStrokes];
+      strokesRef.current = next;
+      return next;
+    });
+    const lastMade = madeStrokes[madeStrokes.length - 1];
+    if (lastMade) setGeoPanel({ mode: 'edit', id: lastMade.id });
+    setGeoCoachOpen(false);
+    setSelectedStrokes([]);
+    setLassoLoop([]);
+    setFormulaInput('');
+    return true;
   };
 
   // Nhận diện câu nói thuộc ngữ cảnh hình học để không bao giờ rơi sang fallback mở đồ thị y = 2x + 1 không liên quan

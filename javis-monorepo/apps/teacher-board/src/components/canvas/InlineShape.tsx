@@ -659,7 +659,7 @@ export const InlineShape: React.FC<Props> = ({stroke, boardScale, picked, onChan
                   const p1 = sc.pts[m.pts[1]];
                   if (p0 && p1) {
                     const distVal = Math.hypot(p0[0] - p1[0], p0[1] - p1[1], p0[2] - p1[2]);
-                    const numText = String(+distVal.toFixed(2)).replace('.', ',');
+                    const numText = String(+distVal.toFixed(3)).replace('.', ',');
                     val = m.unit ? `${numText} ${m.unit}` : numText;
                   }
                 } else {
@@ -670,8 +670,29 @@ export const InlineShape: React.FC<Props> = ({stroke, boardScale, picked, onChan
                 if (m.kind === 'dist') {
                   const [A, B] = P as {x: number; y: number}[];
                   const L = Math.hypot(B.x - A.x, B.y - A.y) || 1;
-                  const nx = -(B.y - A.y) / L, ny = (B.x - A.x) / L;
-                  return <text key={`ms${mi}`} data-testid="geo-pinned-measure" x={(A.x + B.x) / 2 + nx * 16} y={(A.y + B.y) / 2 + ny * 16} textAnchor="middle" dominantBaseline="central" {...tag}>{val}</text>;
+                  const mx = (A.x + B.x) / 2;
+                  const my = (A.y + B.y) / 2;
+                  let nx = -(B.y - A.y) / L;
+                  let ny = (B.x - A.x) / L;
+                  // Hướng pháp tuyến ra ngoài trọng tâm hình để nhãn số đo không đè vào bên trong hoặc lên chữ đỉnh
+                  if (sk.verts.length > 2) {
+                    const cx = sk.verts.reduce((s0, q) => s0 + q.x, 0) / sk.verts.length;
+                    const cy = sk.verts.reduce((s0, q) => s0 + q.y, 0) / sk.verts.length;
+                    if (nx * (mx - cx) + ny * (my - cy) < 0) {
+                      nx = -nx;
+                      ny = -ny;
+                    }
+                  }
+                  // Cạnh rất ngắn (chênh tỉ lệ lớn, vd 5 cm vs 0,2 cm): đẩy nhãn ra xa hơn + vạch dẫn mảnh
+                  const push = L < 32 ? 32 : L < 60 ? 22 : 16;
+                  const tx = mx + nx * push;
+                  const ty = my + ny * push;
+                  return (
+                    <g key={`ms${mi}`} style={{pointerEvents: 'none'}}>
+                      {L < 32 && <line x1={mx} y1={my} x2={mx + nx * (push - 8)} y2={my + ny * (push - 8)} stroke="#D97706" strokeWidth={1} strokeDasharray="2 2" opacity={0.85} />}
+                      <text data-testid="geo-pinned-measure" x={tx} y={ty} textAnchor="middle" dominantBaseline="central" {...tag}>{val}</text>
+                    </g>
+                  );
                 }
                 const [A, V, C] = P as {x: number; y: number}[];
                 const a1 = Math.atan2(A.y - V.y, A.x - V.x);
