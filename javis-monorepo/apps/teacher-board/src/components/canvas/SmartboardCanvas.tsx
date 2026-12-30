@@ -3549,12 +3549,20 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       const combined = `${latestGeo.shape.geo.source}; ${text}`;
       const merged = parseRichestGeometry([combined]);
       if (!merged) return false;
+      const coordsChanged = Object.keys(merged.scene.pts).some((k) => {
+        const a = prevScene.pts[k];
+        const b = merged.scene.pts[k];
+        return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1e-3;
+      });
+      const measuresChanged = (merged.scene.measures?.length ?? 0) > (prevScene.measures?.length ?? 0);
       const addedSomething =
         Object.keys(merged.scene.pts).length > Object.keys(prevScene.pts).length ||
         merged.scene.edges.length > prevScene.edges.length ||
         merged.scene.aux.length > prevScene.aux.length ||
         merged.scene.parts.length > prevScene.parts.length ||
-        (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0);
+        (merged.scene.circles?.length ?? 0) > (prevScene.circles?.length ?? 0) ||
+        coordsChanged ||
+        measuresChanged;
       if (!addedSomething) return false;
       setActiveBlueprint(null);
       setRoutePick(null);
@@ -3604,7 +3612,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
 
   // Nhận diện câu nói thuộc ngữ cảnh hình học để không bao giờ rơi sang fallback mở đồ thị y = 2x + 1 không liên quan
   const isGeometryVoiceUtterance = (text: string): boolean =>
-    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|giao\s+của|cắt\s+nhau|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2}))/iu.test(text);
+    /(?:tam giác|tứ giác|hình\s+(?:vuông|chữ nhật|bình hành|thoi|thang|chóp|hộp|lập phương|lăng trụ|nón|trụ|cầu)|tứ diện|đường tròn|bán kính|đường kính|dây cung|tiếp tuyến|tiếp điểm|cát tuyến|trung điểm|đường cao|trung tuyến|phân giác|trung trực|trọng tâm|trực tâm|hình chiếu|giao điểm|giao\s+của|cắt\s+nhau|vuông góc|song song|nội tiếp|ngoại tiếp|đoạn thẳng|nối\s+(?:hai\s+)?(?:điểm\s+)?[A-Za-z]|kẻ\s+(?:đường|đoạn|tia|[A-Z]{2})|\b[A-Z]{2}\s*(?:dài|có độ dài|bằng|=)\s*\d)/iu.test(text);
 
   // Chỉ gọi handleVisualize(text) từ giọng nói khi câu có biểu thức đồ thị/hàm số hoặc phương trình hóa học rõ ràng
   const isExplicitNonGeoVisual = (text: string): boolean =>

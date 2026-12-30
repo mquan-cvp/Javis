@@ -223,6 +223,50 @@ function normalizeVoiceStt(t0: string): string {
       return l ? `${l}'` : m;
     },
   );
+  // 0b. Chữ số & đơn vị độ dài đọc bằng tiếng Việt sau từ chỉ kích thước ("AB dài ba xăng ti mét" → "AB dài 3 cm")
+  const VI_NUM_W: Record<string, number> = {
+    không: 0, một: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, tư: 4, năm: 5, lăm: 5,
+    sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9, mười: 10,
+  };
+  const parseViNumPhrase = (phrase: string): string | null => {
+    const ws = phrase.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!ws.length) return null;
+    const parseIntPart = (arr: string[]): number | null => {
+      if (!arr.length) return null;
+      if (arr.length === 1 && arr[0] in VI_NUM_W) return VI_NUM_W[arr[0]];
+      if (arr[0] === 'mười' && arr.length === 2 && arr[1] in VI_NUM_W) return 10 + VI_NUM_W[arr[1]];
+      if (arr.length === 2 && arr[0] in VI_NUM_W && arr[1] === 'mươi') return VI_NUM_W[arr[0]] * 10;
+      if (arr.length === 3 && arr[0] in VI_NUM_W && arr[1] === 'mươi' && arr[2] in VI_NUM_W) {
+        return VI_NUM_W[arr[0]] * 10 + VI_NUM_W[arr[2]];
+      }
+      return null;
+    };
+    const decIdx = ws.findIndex((w) => w === 'phẩy' || w === 'chấm');
+    if (decIdx > 0 && decIdx < ws.length - 1) {
+      const ip = parseIntPart(ws.slice(0, decIdx));
+      const fp = parseIntPart(ws.slice(decIdx + 1));
+      if (ip !== null && fp !== null) return `${ip}.${fp}`;
+      return null;
+    }
+    const v = parseIntPart(ws);
+    return v !== null ? String(v) : null;
+  };
+  const numTok = '(?:không|một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi)';
+  t = t.replace(
+    new RegExp(
+      `(?<=(?:dài|có độ dài(?:\\s+là)?|bằng|bán kính|đường kính|chiều cao|cạnh(?:\\s+(?:đáy|bên))?|=)\\s+)(${numTok}(?:\\s+${numTok}){0,2}(?:\\s+(?:phẩy|chấm)\\s+${numTok})?)(?=\\s*(?:$|[,.;:!?]|(?:cm|dm|mm|m|xăng|xen|xang|đề|de|mi|mét|met|phân|và)(?![\\p{L}])))`,
+      'giu',
+    ),
+    (m, phrase: string) => parseViNumPhrase(phrase) ?? m,
+  );
+  // Chuẩn hóa đơn vị độ dài nói thành lời ngay sau chữ số ("3 xăng ti mét" → "3 cm")
+  t = t
+    .replace(/(\d+(?:[.,]\d+)?)\s*(?:xăng|xang|xen)[\s-]*ti[\s-]*(?:mét|met)(?![\p{L}])/giu, '$1 cm')
+    .replace(/(\d+(?:[.,]\d+)?)\s*phân(?![\p{L}])/giu, '$1 cm')
+    .replace(/(\d+(?:[.,]\d+)?)\s*(?:đề|de)[\s-]*xi[\s-]*(?:mét|met)(?![\p{L}])/giu, '$1 dm')
+    .replace(/(\d+(?:[.,]\d+)?)\s*mi[\s-]*li[\s-]*(?:mét|met)(?![\p{L}])/giu, '$1 mm')
+    .replace(/(\d+(?:[.,]\d+)?)\s*(?:mét|met)(?![\p{L}])/giu, '$1 m');
+
   // 1. Nhầm âm thuật ngữ hình học (STT tiếng Việt)
   t = t.replace(/(?<![\p{L}])(?:zông|dông|vông|guông|zong|dong|vong|guong)(?=\s+(?:tại|ở|góc|cân|với)(?![\p{L}]))/giu, 'vuông');
   t = t.replace(/(?<=(?:tam giác|hình thang|hình)(?:\s+[A-Za-z]{3,4})?\s+)(?:zông|dông|vông|guông)(?![\p{L}])/giu, 'vuông');
@@ -2994,8 +3038,8 @@ export interface GeoScene {
   defs?: Record<string, GeoDef>;
   /** điểm ẩn tên (điểm phụ của đường dựng, hoặc do người dùng ẩn bằng công cụ Ẩn/hiện tên) */
   hiddenLabels?: string[];
-  /** số đo ghim lên hình (dụng cụ Đo): góc ∠(a v c) hoặc độ dài ab; giá trị tính lại mỗi khi kéo đỉnh */
-  measures?: {kind: 'angle' | 'dist'; pts: string[]}[];
+  /** số đo ghim lên hình (dụng cụ Đo hoặc độ dài cạnh nêu rõ trong đề): góc ∠(a v c) hoặc độ dài ab; giá trị tính lại mỗi khi kéo đỉnh */
+  measures?: {kind: 'angle' | 'dist'; pts: string[]; unit?: string}[];
   /** chữ tên đỉnh người dùng kéo lệch khỏi chỗ mặc định (đơn vị bảng, so với đỉnh; bị chặn trong bán kính nhỏ quanh đỉnh) */
   labelOff?: Record<string, {x: number; y: number}>;
   /** điểm (không thuộc cạnh gốc) và mọi đoạn nối nó bị ẩn bằng công cụ Ẩn/hiện đối tượng */
@@ -3721,6 +3765,22 @@ export function buildScene(raw00: string): SceneBuild {
   const scene = angleFixed ? applyDefs(sc0) : sc0;
   // số đo trong đề: "AB = a", "AD = 2a", "SA = a√2", "OA = 2R", "(O; 5)", "dây AB = 8", "góc A = 60°"
   if (/(?<![A-Za-z])[A-Z]'?[A-Z]'?\s*=\s*(?:\d+(?:[.,]\d+)?(?!\s*[A-Z])|√|\(?\s*a(?![\p{L}])|\d*\s*R(?![\p{L}]))|\(\s*[A-Z]'?\s*[;,]\s*\d|=\s*\d+(?:[.,]\d+)?\s*°/u.test(base)) scene.rigid = true;
+  // Tự động ghim nhãn độ dài lên các cạnh có số đo cụ thể trong đề/lời nói (vd: "AB dài 3 cm, AC dài 5 cm")
+  const pinnedSeen = new Set<string>();
+  const pinnedMeasures: {kind: 'angle' | 'dist'; pts: string[]; unit?: string}[] = [];
+  for (const mm of figText.matchAll(/(?<![A-Za-z'])([A-Z]'?)([A-Z]'?)\s*=\s*(\d+(?:[.,]\d+)?)\s*(cm|dm|mm|m)?(?![\p{L}A-Za-z'°√aR])/gu)) {
+    const [, p1, p2, numStr, unit] = mm;
+    if (p1 === p2 || !scene.pts[p1] || !scene.pts[p2]) continue;
+    const val = parseFloat(numStr.replace(',', '.'));
+    if (!Number.isFinite(val) || val <= 0) continue;
+    const k = [p1, p2].sort().join('|');
+    if (pinnedSeen.has(k)) continue;
+    pinnedSeen.add(k);
+    pinnedMeasures.push({kind: 'dist', pts: [p1, p2], unit: unit ?? ''});
+  }
+  if (pinnedMeasures.length > 0) {
+    scene.measures = [...(scene.measures ?? []), ...pinnedMeasures];
+  }
   return {scene, notes: m.notes, ignored: m.ignored};
 }
 

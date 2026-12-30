@@ -653,7 +653,18 @@ export const InlineShape: React.FC<Props> = ({stroke, boardScale, picked, onChan
                 const P = m.pts.map(at);
                 if (P.some((q) => !q)) return null;
                 const sc = s.geo!.scene;
-                const val = (m.kind === 'dist' ? measureDistance(sc, m.pts[0], m.pts[1]).split(' (')[0] : measureAngle(sc, m.pts[0], m.pts[1], m.pts[2])).split('= ')[1]?.replace(/(\d)\.(\d)/g, '$1,$2'); // dấu phẩy thập phân như sách giáo khoa
+                let val: string | undefined;
+                if (m.kind === 'dist' && m.unit !== undefined) {
+                  const p0 = sc.pts[m.pts[0]];
+                  const p1 = sc.pts[m.pts[1]];
+                  if (p0 && p1) {
+                    const distVal = Math.hypot(p0[0] - p1[0], p0[1] - p1[1], p0[2] - p1[2]);
+                    const numText = String(+distVal.toFixed(2)).replace('.', ',');
+                    val = m.unit ? `${numText} ${m.unit}` : numText;
+                  }
+                } else {
+                  val = (m.kind === 'dist' ? measureDistance(sc, m.pts[0], m.pts[1]).split(' (')[0] : measureAngle(sc, m.pts[0], m.pts[1], m.pts[2])).split('= ')[1]?.replace(/(\d)\.(\d)/g, '$1,$2'); // dấu phẩy thập phân như sách giáo khoa
+                }
                 if (!val) return null;
                 const tag = {fontSize: 14, fontWeight: 700, fill: '#B45309', stroke: '#FFFFFF', strokeWidth: 4, paintOrder: 'stroke' as const, style: {pointerEvents: 'none' as const}};
                 if (m.kind === 'dist') {
