@@ -56,8 +56,8 @@ export function expandPhrasing(text0: string): string {
   });
   // "đáy ABCD là hình bình hành tâm O" → O là giao điểm hai đường chéo
   t = t.replace(new RegExp(`(hình\\s*(?:vuông|chữ nhật|bình hành|thoi)(?:\\s*(?:${PT}){4})?)\\s*(?:có\\s*)?tâm\\s*(?:là\\s*)?(${PT})(?![\\p{L}A-Z'])`, 'gu'), '$1; $2 là giao điểm hai đường chéo');
-  // "I là giao điểm của SC và mặt phẳng (AMN)" → giao điểm của SC với mặt phẳng (AMN) là I
-  t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${PT})\\s*là\\s*giao điểm\\s*(?:của\\s*)?(?:đường thẳng\\s*)?(${SEG})\\s*(?:và|với)\\s*(?:mặt phẳng\\s*|mp\\s*)?\\(\\s*((?:[A-Z]'?){3,5})\\s*\\)`, 'gu'), 'giao điểm của $2 với mặt phẳng ($3) là $1');
+  // "I là giao điểm của (đường thẳng) SC và mặt phẳng (AMN)" → SC giao (AMN) = I
+  t = t.replace(new RegExp(`(?<![\\p{L}A-Z'])(${PT})\\s*là\\s*giao điểm\\s*(?:của\\s*)?(?:đường thẳng\\s*)?(${SEG})\\s*(?:và|với)\\s*(?:mặt phẳng\\s*|mp\\s*)?\\(\\s*((?:[A-Z]'?){3,5})\\s*\\)`, 'gu'), '$2 giao ($3) = $1');
   // "Qua D kẻ đường thẳng song song với AB cắt AC tại E, kẻ đường thẳng song song với AC cắt AB tại F": câu sau cũng đi qua D
   t = t.replace(new RegExp(`([Qq]ua\\s*(?:điểm\\s*)?(${PT})\\s*,?\\s*(?:kẻ|vẽ|dựng)[^.;\\n]*?)\\s*(?:,|và)\\s*(?:kẻ|vẽ|dựng)\\s*(?=(?:đường thẳng\\s*|tia\\s*)?(?:song song|vuông góc))`, 'gu'), '$1; qua $2 kẻ ');
   // "Chứng minh AH vuông góc với BC tại D" (D chưa có trước đó): D là giao của AH, BC

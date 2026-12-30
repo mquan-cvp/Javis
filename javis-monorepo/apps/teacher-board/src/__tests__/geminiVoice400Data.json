@@ -1,0 +1,4083 @@
+[
+  {
+    "id": "T01",
+    "name": "Physics Mechanics and Fluid Presets",
+    "kind": "preset_detect",
+    "cases": [
+      {
+        "cid": "T01-01",
+        "text": "Mở giúp thầy bài lực đẩy ác-si-mét nhé",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-02",
+        "text": "Cho cô xem mô phỏng áp suất chất lỏng",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-03",
+        "text": "Chuyển sang thí nghiệm đòn bẩy cho học sinh",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-04",
+        "text": "Gọi mômen lực ra màn hình đi em",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_MOMENT_LEVER"
+      },
+      {
+        "cid": "T01-05",
+        "text": "Mở bài rơi tự do để giảng phần bài tập",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-06",
+        "text": "Cho thầy hình ảnh con lắc đơn",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-07",
+        "text": "Mở định luật Hooke về lò xo đi",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-08",
+        "text": "Vào bài định luật Newton đi cô",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-09",
+        "text": "Thầy muốn kiểm tra hiện tượng áp suất trong lòng chất lỏng",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-10",
+        "text": "Mở thí nghiệm sự nổi của vật trong nước",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-11",
+        "text": "Cho hiển thị cần trục đòn bẩy cân bằng",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_MOMENT_LEVER"
+      },
+      {
+        "cid": "T01-12",
+        "text": "Mở mô phỏng chuyển động rơi tự do không vận tốc đầu",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-13",
+        "text": "Cho học sinh xem dao động điều hòa của con lắc đơn",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-14",
+        "text": "Mở bài toán lò xo giãn nở theo định luật húc",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-15",
+        "text": "Cho thầy xem đồ thị gia tốc định luật 2 Newton",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-16",
+        "text": "Mở màn hình thí nghiệm ác-si-mét chìm nổi",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-17",
+        "text": "Mở bài tập quy tắc mômen lực",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_MOMENT_LEVER"
+      },
+      {
+        "cid": "T01-18",
+        "text": "Mở thí nghiệm đo độ cứng lò xo",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T01-19",
+        "text": "Cho hiển thị lực đẩy ác-si-mét tác dụng lên vật",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_FLUID_PRESSURE"
+      },
+      {
+        "cid": "T01-20",
+        "text": "Mở mô phỏng cân bằng đòn bẩy",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_MOMENT_LEVER"
+      }
+    ]
+  },
+  {
+    "id": "T02",
+    "name": "Physics Electromagnetism, Optics, Chem, and Bio Presets",
+    "kind": "preset_detect",
+    "cases": [
+      {
+        "cid": "T02-01",
+        "text": "Mở giúp thầy bài nam châm điện",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_ELECTROMAGNET"
+      },
+      {
+        "cid": "T02-02",
+        "text": "Cho cô xem cảm ứng điện từ",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_EM_INDUCTION"
+      },
+      {
+        "cid": "T02-03",
+        "text": "Chuyển sang thí nghiệm định luật Ohm",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-04",
+        "text": "Gọi mạch điện kín ra màn hình",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-05",
+        "text": "Mở bài quang phổ sóng điện từ đi em",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-06",
+        "text": "Cho xem hiện tượng giao thoa sóng ánh sáng",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-07",
+        "text": "Mở thí nghiệm điện phân dung dịch",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-08",
+        "text": "Vào bài tốc độ phản ứng hóa học",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-09",
+        "text": "Cho thầy hình ảnh quang hợp ở thực vật",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-10",
+        "text": "Mở quá trình nguyên phân tế bào",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-11",
+        "text": "Mở giảm phân tạo giao tử đi cô",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-12",
+        "text": "Cho học sinh xem cấu trúc ADN",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-13",
+        "text": "Mở sơ đồ lai định luật Mendel",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-14",
+        "text": "Mở mô phỏng từ trường của nam châm điện",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_ELECTROMAGNET"
+      },
+      {
+        "cid": "T02-15",
+        "text": "Cho xem hiện tượng cảm ứng điện từ Faraday",
+        "expect_any_preset": true,
+        "expect_id_optional": "PHYS_EM_INDUCTION"
+      },
+      {
+        "cid": "T02-16",
+        "text": "Mở mạch điện xoay chiều định luật Ohm",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-17",
+        "text": "Mở thí nghiệm điện dung tụ điện",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-18",
+        "text": "Cho xem thí nghiệm quang hợp xanh",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-19",
+        "text": "Mở bài tập di truyền học Mendel",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      },
+      {
+        "cid": "T02-20",
+        "text": "Mở mô phỏng dòng điện qua chất điện phân",
+        "expect_any_preset": true,
+        "expect_id_optional": null
+      }
+    ]
+  },
+  {
+    "id": "T03",
+    "name": "Phonetic Normalization STEM terms",
+    "kind": "phonetic_norm",
+    "cases": [
+      {
+        "cid": "T03-01",
+        "text": "Lực đẩy ascimet tác dụng vào vật thế nào",
+        "expect_contains": "archimedes"
+      },
+      {
+        "cid": "T03-02",
+        "text": "Tính lực đẩy acsinmet ra sao",
+        "expect_contains": "archimedes"
+      },
+      {
+        "cid": "T03-03",
+        "text": "Định luật ác-si-mét phát biểu thế nào",
+        "expect_contains": "archimedes"
+      },
+      {
+        "cid": "T03-04",
+        "text": "Gia tốc trọng trường niutơn là bao nhiêu",
+        "expect_contains": "newton"
+      },
+      {
+        "cid": "T03-05",
+        "text": "Định luật niu-tơn thứ hai",
+        "expect_contains": "newton"
+      },
+      {
+        "cid": "T03-06",
+        "text": "Áp dụng định luật ôm cho toàn mạch",
+        "expect_contains": "ohm"
+      },
+      {
+        "cid": "T03-07",
+        "text": "Lực tương tác tĩnh điện cu-lông",
+        "expect_contains": "coulomb"
+      },
+      {
+        "cid": "T03-08",
+        "text": "Hiện tượng cảm ứng fa-ra-đây",
+        "expect_contains": "faraday"
+      },
+      {
+        "cid": "T03-09",
+        "text": "Lực lô-ren tác dụng lên hạt điện tích",
+        "expect_contains": "lorentz"
+      },
+      {
+        "cid": "T03-10",
+        "text": "Các quy luật di truyền của men-đen",
+        "expect_contains": "mendel"
+      },
+      {
+        "cid": "T03-11",
+        "text": "Độ cứng lò xo theo định luật húc",
+        "expect_contains": "hooke"
+      },
+      {
+        "cid": "T03-12",
+        "text": "Thí nghiệm ác-si-mét chìm nổi",
+        "expect_contains": "archimedes"
+      },
+      {
+        "cid": "T03-13",
+        "text": "Công thức lực húc lò xo",
+        "expect_contains": "hooke"
+      },
+      {
+        "cid": "T03-14",
+        "text": "Nhà bác học niu-tơn",
+        "expect_contains": "newton"
+      },
+      {
+        "cid": "T03-15",
+        "text": "Điện trở và định luật ôm",
+        "expect_contains": "ohm"
+      },
+      {
+        "cid": "T03-16",
+        "text": "Hằng số cu-lông trong không khí",
+        "expect_contains": "coulomb"
+      },
+      {
+        "cid": "T03-17",
+        "text": "Định luật cảm ứng điện từ fa-ra-đây",
+        "expect_contains": "faraday"
+      },
+      {
+        "cid": "T03-18",
+        "text": "Lực từ lô-ren",
+        "expect_contains": "lorentz"
+      },
+      {
+        "cid": "T03-19",
+        "text": "Phép lai của men-đen",
+        "expect_contains": "mendel"
+      },
+      {
+        "cid": "T03-20",
+        "text": "Lực đẩy archimedes trong chất lỏng",
+        "expect_contains": "archimedes"
+      }
+    ]
+  },
+  {
+    "id": "T04",
+    "name": "Electromagnet Motion Control",
+    "kind": "electromagnet_motion",
+    "cases": [
+      {
+        "cid": "T04-01",
+        "text": "Đẩy vô đẩy ra đi em",
+        "expect_key": "x",
+        "expect_op": "oscillate"
+      },
+      {
+        "cid": "T04-02",
+        "text": "Đẩy vào đẩy ra liên tục cục sắt",
+        "expect_key": "x",
+        "expect_op": "oscillate"
+      },
+      {
+        "cid": "T04-03",
+        "text": "Di chuyển qua lại đi thầy",
+        "expect_key": "x",
+        "expect_op": "oscillate"
+      },
+      {
+        "cid": "T04-04",
+        "text": "Cục sắt tiến gần lại cuộn dây đi",
+        "expect_key": "x",
+        "expect_op": "closer"
+      },
+      {
+        "cid": "T04-05",
+        "text": "Đẩy cục sắt vô trong đi",
+        "expect_key": "x",
+        "expect_op": "center"
+      },
+      {
+        "cid": "T04-06",
+        "text": "Kéo cục sắt ra ngoài giùm",
+        "expect_key": "x",
+        "expect_op": "farther"
+      },
+      {
+        "cid": "T04-07",
+        "text": "Lùi ra xa khỏi ống dây đi",
+        "expect_key": "x",
+        "expect_op": "farther"
+      },
+      {
+        "cid": "T04-08",
+        "text": "Đẩy vào giữa cuộn dây luôn",
+        "expect_key": "x",
+        "expect_op": "center"
+      },
+      {
+        "cid": "T04-09",
+        "text": "Dừng lại ở đó cho học sinh nhìn",
+        "expect_key": "x",
+        "expect_op": "stop"
+      },
+      {
+        "cid": "T04-10",
+        "text": "Đảo chiều dòng điện đi em",
+        "expect_key": "I",
+        "expect_op": "flip"
+      },
+      {
+        "cid": "T04-11",
+        "text": "Tắt dòng điện trong mạch đi",
+        "expect_key": "I",
+        "expect_op": "zero"
+      },
+      {
+        "cid": "T04-12",
+        "text": "Tăng dòng điện lên một chút",
+        "expect_key": "I",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T04-13",
+        "text": "Giảm dòng điện xuống đi thầy",
+        "expect_key": "I",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T04-14",
+        "text": "Tăng số vòng dây lên đi",
+        "expect_key": "N",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T04-15",
+        "text": "Giảm số vòng dây cuộn cảm",
+        "expect_key": "N",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T04-16",
+        "text": "Đặt lại ban đầu mọi thứ",
+        "expect_key": "x",
+        "expect_op": "reset"
+      },
+      {
+        "cid": "T04-17",
+        "text": "Đẩy thanh nam châm vào ra liên tục",
+        "expect_key": "x",
+        "expect_op": "oscillate"
+      },
+      {
+        "cid": "T04-18",
+        "text": "Cho lõi sắt tiến gần hơn nữa",
+        "expect_key": "x",
+        "expect_op": "closer"
+      },
+      {
+        "cid": "T04-19",
+        "text": "Đưa lõi sắt về chính giữa đi",
+        "expect_key": "x",
+        "expect_op": "center"
+      },
+      {
+        "cid": "T04-20",
+        "text": "Reset thiết lập ban đầu đi em",
+        "expect_key": "I",
+        "expect_op": "reset"
+      }
+    ]
+  },
+  {
+    "id": "T05",
+    "name": "Generic Fluid Pressure Motion Control",
+    "kind": "generic_motion",
+    "cases": [
+      {
+        "cid": "T05-01",
+        "text": "Tăng độ sâu lên đi em",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-02",
+        "text": "Giảm độ sâu xuống một chút",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T05-03",
+        "text": "Tăng độ sâu tối đa đi thầy",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "max"
+      },
+      {
+        "cid": "T05-04",
+        "text": "Giảm độ sâu tối thiểu về mặt nước",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "min"
+      },
+      {
+        "cid": "T05-05",
+        "text": "Tăng khối lượng riêng vật lên",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-06",
+        "text": "Giảm khối lượng riêng chất lỏng đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T05-07",
+        "text": "Đặt lại tham số ban đầu đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "reset"
+      },
+      {
+        "cid": "T05-08",
+        "text": "Nhúng sâu hơn một chút nữa",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-09",
+        "text": "Cho vật xuống sâu thêm đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-10",
+        "text": "Kéo vật lên nông bớt đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T05-11",
+        "text": "Cho vật chìm sâu kịch đáy luôn",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "max"
+      },
+      {
+        "cid": "T05-12",
+        "text": "Đưa vật lên sát mặt thoáng đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "min"
+      },
+      {
+        "cid": "T05-13",
+        "text": "Reset lại thí nghiệm chất lỏng",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "reset"
+      },
+      {
+        "cid": "T05-14",
+        "text": "Tăng trọng lượng riêng của vật",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-15",
+        "text": "Giảm trọng lượng riêng nước xuống",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "decrease"
+      },
+      {
+        "cid": "T05-16",
+        "text": "Đưa độ sâu về mức cực đại",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "max"
+      },
+      {
+        "cid": "T05-17",
+        "text": "Đưa độ sâu về mức cực tiểu",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "min"
+      },
+      {
+        "cid": "T05-18",
+        "text": "Thiết lập lại từ đầu đi em",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "reset"
+      },
+      {
+        "cid": "T05-19",
+        "text": "Nhấn chìm vật sâu thêm nữa",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "increase"
+      },
+      {
+        "cid": "T05-20",
+        "text": "Nhấc vật lên cao bớt đi",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "expect_op": "decrease"
+      }
+    ]
+  },
+  {
+    "id": "T06",
+    "name": "Basic 2D shapes & Vietnamese variants",
+    "kind": "geo2d",
+    "cases": [
+      {
+        "cid": "T06-01",
+        "text": "Cho tam giác ABC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-02",
+        "text": "Cho tam giác vuông tại A.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-03",
+        "text": "Cho tam giác cân tại đỉnh A.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-04",
+        "text": "Cho tam giác đều ABC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-05",
+        "text": "Cho hình thang vuông ABCD có góc A và góc D bằng chín mươi độ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-06",
+        "text": "Cho hình thang cân ABCD với đáy lớn AB.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-07",
+        "text": "Cho hình bình hành ABCD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-08",
+        "text": "Cho hình thoi ABCD tâm O.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-09",
+        "text": "Cho hình chữ nhật ABCD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-10",
+        "text": "Cho hình vuông ABCD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-11",
+        "text": "Cho đường tròn tâm O bán kính R.",
+        "expect_pts": [
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-12",
+        "text": "Cho tam giác MNP.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-13",
+        "text": "Cho tam giác MNP vuông tại M.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-14",
+        "text": "Cho tam giác MNP cân tại N.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-15",
+        "text": "Cho hình thang MNPQ.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-16",
+        "text": "Cho hình bình hành MNPQ.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-17",
+        "text": "Cho hình chữ nhật MNPQ.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-18",
+        "text": "Cho hình vuông MNPQ.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-19",
+        "text": "Cho đường tròn tâm I bán kính năm xăng ti mét.",
+        "expect_pts": [
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T06-20",
+        "text": "Cho tam giác EFG đều.",
+        "expect_pts": [
+          "E",
+          "F",
+          "G"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      }
+    ]
+  },
+  {
+    "id": "T07",
+    "name": "2D geometry problems with spoken/written side lengths & units",
+    "kind": "geo2d",
+    "cases": [
+      {
+        "cid": "T07-01",
+        "text": "Cho tam giác ABC có AB dài 3 cm, AC dài 5 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ],
+          [
+            "A",
+            "C",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-02",
+        "text": "Cho tam giác ABC vuông tại A có AB dài ba xăng ti mét, AC dài bốn xăng ti mét.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ],
+          [
+            "A",
+            "C",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T07-03",
+        "text": "Cho hình chữ nhật ABCD có AB dài 6 cm, AD dài 4 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ],
+          [
+            "A",
+            "D",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T07-04",
+        "text": "Cho tam giác ABC có AB dài hai phẩy năm cm, AC dài bốn cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            2.5
+          ],
+          [
+            "A",
+            "C",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T07-05",
+        "text": "Cho hình vuông ABCD có cạnh bằng 5 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-06",
+        "text": "Cho tam giác đều ABC có cạnh bằng sáu xăng ti mét.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T07-07",
+        "text": "Cho hình thoi ABCD có cạnh bằng bốn đơn vị.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T07-08",
+        "text": "Cho tam giác MNP có MN bằng năm xăng ti mét, MP bằng bảy cm.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "M",
+            "N",
+            5
+          ],
+          [
+            "M",
+            "P",
+            7
+          ]
+        ]
+      },
+      {
+        "cid": "T07-09",
+        "text": "Cho hình chữ nhật MNPQ có cạnh MN dài 8 cm, NP dài 6 cm.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "M",
+            "N",
+            8
+          ],
+          [
+            "N",
+            "P",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T07-10",
+        "text": "Cho tam giác ABC cân tại A có cạnh bên bằng mười cm, cạnh đáy bằng sáu xăng ti mét.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            10
+          ],
+          [
+            "B",
+            "C",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T07-11",
+        "text": "Cho đường tròn tâm O có bán kính bằng bốn cm.",
+        "expect_pts": [
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T07-12",
+        "text": "Cho tam giác vuông ABC tại A có cạnh góc vuông AB bằng sáu cm và cạnh huyền BC bằng mười cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ],
+          [
+            "B",
+            "C",
+            10
+          ]
+        ]
+      },
+      {
+        "cid": "T07-13",
+        "text": "Cho hình bình hành ABCD có độ dài cạnh AB là 7 cm và AD là 5 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            7
+          ],
+          [
+            "A",
+            "D",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-14",
+        "text": "Cho tam giác ABC có độ dài ba cạnh AB bằng 3 cm, BC bằng 4 cm, AC bằng 5 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ],
+          [
+            "B",
+            "C",
+            4
+          ],
+          [
+            "A",
+            "C",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-15",
+        "text": "Cho hình thang vuông ABCD có đáy nhỏ AB bằng 3 cm, đáy lớn CD bằng 7 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ],
+          [
+            "C",
+            "D",
+            7
+          ]
+        ]
+      },
+      {
+        "cid": "T07-16",
+        "text": "Cho tam giác MNP có cạnh MN bằng bốn phẩy năm cm.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "M",
+            "N",
+            4.5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-17",
+        "text": "Cho hình vuông MNPQ có chu vi bằng hai mươi cm.",
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "Q"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "M",
+            "N",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T07-18",
+        "text": "Cho tam giác EFG có cạnh EF bằng chín cm.",
+        "expect_pts": [
+          "E",
+          "F",
+          "G"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "E",
+            "F",
+            9
+          ]
+        ]
+      },
+      {
+        "cid": "T07-19",
+        "text": "Cho hình chữ nhật ABCD có chu vi bằng hai mươi bốn cm và chiều dài AB bằng 8 cm.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            8
+          ],
+          [
+            "A",
+            "D",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T07-20",
+        "text": "Cho tam giác ABC vuông tại A có cạnh AC bằng mười hai xăng ti mét.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "C",
+            12
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "T08",
+    "name": "Advanced 2D constructions",
+    "kind": "geo2d",
+    "cases": [
+      {
+        "cid": "T08-01",
+        "text": "Cho tam giác ABC có đường cao AH.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-02",
+        "text": "Cho tam giác ABC, gọi M là trung điểm của BC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-03",
+        "text": "Cho tam giác ABC có đường phân giác AD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "D"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-04",
+        "text": "Cho tam giác ABC có trung tuyến AM.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "M"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "M"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-05",
+        "text": "Cho đường tròn tâm O và điểm A nằm ngoài đường tròn, vẽ các tiếp tuyến AB, AC.",
+        "expect_pts": [
+          "O",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-06",
+        "text": "Cho hình thang ABCD, gọi giao điểm của BD và AC là E.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "B",
+            "D"
+          ],
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-07",
+        "text": "Cho tam giác ABC nội tiếp đường tròn tâm O.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-08",
+        "text": "Cho tam giác ABC có đường tròn nội tiếp tâm O'.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "O'"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-09",
+        "text": "Cho hình chữ nhật ABCD, gọi H là hình chiếu vuông góc của B trên AC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-10",
+        "text": "Cho tam giác ABC vuông tại A, đường cao AH, gọi M là trung điểm của AC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H",
+          "M"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-11",
+        "text": "Cho đoạn thẳng AB, gọi d là đường trung trực của AB cắt AB tại H.",
+        "expect_pts": [
+          "A",
+          "B",
+          "H"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-12",
+        "text": "Cho tam giác ABC, vẽ đường tròn ngoại tiếp tâm O.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-13",
+        "text": "Cho tam giác ABC, lấy điểm D thuộc cạnh BC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-14",
+        "text": "Cho hình bình hành ABCD, gọi O là giao điểm của AC và BD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "D"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-15",
+        "text": "Cho tam giác ABC có đường cao AH và trung tuyến AM.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H",
+          "M"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ],
+          [
+            "A",
+            "M"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-16",
+        "text": "Cho đường tròn tâm O, đường kính AB, lấy điểm C trên đường tròn.",
+        "expect_pts": [
+          "O",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-17",
+        "text": "Cho tam giác ABC, gọi I là tâm đường tròn nội tiếp.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-18",
+        "text": "Cho tam giác ABC, gọi G là trọng tâm tam giác.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "G"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-19",
+        "text": "Cho tam giác ABC có phân giác AD và đường cao AH.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "D"
+          ],
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T08-20",
+        "text": "Cho tam giác ABC ngoại tiếp đường tròn tâm I.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      }
+    ]
+  },
+  {
+    "id": "T09",
+    "name": "Multi-turn 2D voice chains",
+    "kind": "geo2d",
+    "cases": [
+      {
+        "cid": "T09-01",
+        "steps": [
+          "Cho tam giác ABC.",
+          "Kẻ đường cao AH.",
+          "Lấy điểm M là trung điểm của AC.",
+          "Nối B và M."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H",
+          "M"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ],
+          [
+            "B",
+            "M"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-02",
+        "steps": [
+          "Cho hình chữ nhật ABCD.",
+          "Biết AB dài 6 cm.",
+          "AD dài 8 cm.",
+          "Vẽ đường chéo AC."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ],
+          [
+            "A",
+            "D",
+            8
+          ]
+        ]
+      },
+      {
+        "cid": "T09-03",
+        "steps": [
+          "Cho đường tròn tâm O bán kính 5 cm.",
+          "Lấy điểm A cách O là 10 cm.",
+          "Vẽ tiếp tuyến AB với đường tròn.",
+          "Vẽ tiếp tuyến AC với đường tròn."
+        ],
+        "expect_pts": [
+          "O",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "O",
+            "A",
+            10
+          ]
+        ]
+      },
+      {
+        "cid": "T09-04",
+        "steps": [
+          "Cho tam giác ABC vuông tại A.",
+          "Có AB bằng 3 cm.",
+          "AC bằng 4 cm.",
+          "Gọi M là trung điểm BC."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ],
+          [
+            "A",
+            "C",
+            4
+          ]
+        ]
+      },
+      {
+        "cid": "T09-05",
+        "steps": [
+          "Cho hình bình hành ABCD.",
+          "Gọi O là giao điểm của hai đường chéo.",
+          "Kẻ OH vuông góc với AB tại H."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "O",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "D"
+          ],
+          [
+            "O",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-06",
+        "steps": [
+          "Cho tam giác đều ABC.",
+          "Cạnh bằng 6 cm.",
+          "Gọi H là trung điểm BC.",
+          "Nối A và H."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T09-07",
+        "steps": [
+          "Cho tam giác MNP.",
+          "Có MN bằng 5 cm.",
+          "MP bằng 7 cm.",
+          "Vẽ phân giác MD."
+        ],
+        "expect_pts": [
+          "M",
+          "N",
+          "P",
+          "D"
+        ],
+        "expect_aux": [
+          [
+            "M",
+            "D"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "M",
+            "N",
+            5
+          ],
+          [
+            "M",
+            "P",
+            7
+          ]
+        ]
+      },
+      {
+        "cid": "T09-08",
+        "steps": [
+          "Cho đường tròn tâm I.",
+          "Vẽ đường kính AB.",
+          "Lấy điểm C trên đường tròn.",
+          "Nối C với A và C với B."
+        ],
+        "expect_pts": [
+          "I",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C",
+            "A"
+          ],
+          [
+            "C",
+            "B"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-09",
+        "steps": [
+          "Cho hình thang vuông ABCD tại A và D.",
+          "Đáy nhỏ AB bằng 4 cm.",
+          "Đáy lớn CD bằng 8 cm.",
+          "Chiều cao AD bằng 3 cm."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            4
+          ],
+          [
+            "C",
+            "D",
+            8
+          ],
+          [
+            "A",
+            "D",
+            3
+          ]
+        ]
+      },
+      {
+        "cid": "T09-10",
+        "steps": [
+          "Cho tam giác ABC.",
+          "O' là tâm đường tròn nội tiếp.",
+          "Kẻ O'H vuông góc với AB."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "O'",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "O'",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-11",
+        "steps": [
+          "Cho tam giác ABC cân tại A.",
+          "Đường cao AH xuất phát từ đỉnh.",
+          "Biết AH dài 4 cm.",
+          "BC dài 6 cm."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "A",
+            "H",
+            4
+          ],
+          [
+            "B",
+            "C",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T09-12",
+        "steps": [
+          "Cho hình vuông ABCD.",
+          "Cạnh bằng 5 cm.",
+          "Gọi E là trung điểm của CD.",
+          "Nối B và E."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "B",
+            "E"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            5
+          ]
+        ]
+      },
+      {
+        "cid": "T09-13",
+        "steps": [
+          "Cho tam giác ABC.",
+          "Gọi D là trung điểm AB.",
+          "Gọi E là trung điểm AC.",
+          "Nối D và E."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "D",
+            "E"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-14",
+        "steps": [
+          "Cho tam giác ABC.",
+          "Vẽ đường cao AH.",
+          "Từ H kẻ HE vuông góc với AB.",
+          "Từ H kẻ HF vuông góc với AC."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H",
+          "E",
+          "F"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ],
+          [
+            "H",
+            "E"
+          ],
+          [
+            "H",
+            "F"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-15",
+        "steps": [
+          "Cho tam giác ABC nội tiếp đường tròn tâm O.",
+          "Vẽ đường kính AD.",
+          "Nối B và D.",
+          "Nối C và D."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "O",
+          "D"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "D"
+          ],
+          [
+            "B",
+            "D"
+          ],
+          [
+            "C",
+            "D"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-16",
+        "steps": [
+          "Cho hình thoi ABCD.",
+          "Cạnh bằng 10 cm.",
+          "Giao điểm hai đường chéo là O.",
+          "Kẻ OH vuông góc với BC."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "O",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "C"
+          ],
+          [
+            "B",
+            "D"
+          ],
+          [
+            "O",
+            "H"
+          ]
+        ],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            10
+          ]
+        ]
+      },
+      {
+        "cid": "T09-17",
+        "steps": [
+          "Cho tam giác ABC vuông tại A.",
+          "Đường cao AH.",
+          "Gọi M là trung điểm của BC.",
+          "Nối A và M."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H",
+          "M"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ],
+          [
+            "A",
+            "M"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-18",
+        "steps": [
+          "Cho tam giác ABC.",
+          "Lấy D trên cạnh AB.",
+          "Lấy E trên cạnh AC.",
+          "Nối D và E."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "D",
+            "E"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-19",
+        "steps": [
+          "Cho tam giác ABC.",
+          "Vẽ phân giác AD.",
+          "Từ D vẽ DE song góc với AB tại E.",
+          "Đổi lại, DE vuông góc với AB tại E."
+        ],
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "D"
+          ],
+          [
+            "D",
+            "E"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T09-20",
+        "steps": [
+          "Cho đường tròn tâm O bán kính R.",
+          "Lấy hai điểm B và C trên đường tròn.",
+          "Nối B và C.",
+          "Kẻ OH vuông góc với BC."
+        ],
+        "expect_pts": [
+          "O",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "B",
+            "C"
+          ],
+          [
+            "O",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      }
+    ]
+  },
+  {
+    "id": "T10",
+    "name": "Noisy Vietnamese STT 2D utterances",
+    "kind": "geo2d",
+    "cases": [
+      {
+        "cid": "T10-01",
+        "text": "à ừm thầy vẽ tam giác zông tại a nhé",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-02",
+        "text": "cho tam giác a b c",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-03",
+        "text": "cho tam giác ABC, gọi mờ là trung điểm bê xê",
+        "expect_pts": [
+          "B",
+          "C",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-04",
+        "text": "hừm cho hình chữ nhật a b c đờ",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-05",
+        "text": "cho tam giác ABC và đường kao a h",
+        "expect_pts": [
+          "A",
+          "H"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "H"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-06",
+        "text": "cho tam giác ABC, o phẩy là tâm đường tròn nội tiếp nha các em",
+        "expect_pts": [
+          "O'"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-07",
+        "text": "cho đường tròn tâm O bán kính 3 cm, lấy điểm A nằm ngoài đường tròn (O), kẻ tiếp tiến a b và a c",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-08",
+        "text": "ừm cho tam giác mờ nờ pê",
+        "expect_pts": [
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-09",
+        "text": "cho tam giác ABC có đoạn thẳng a b dài ba xê mờ",
+        "expect_pts": [
+          "A",
+          "B"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            3
+          ]
+        ]
+      },
+      {
+        "cid": "T10-10",
+        "text": "à ô kờ đường tròn tâm o bán kinh năm xăng ti",
+        "expect_pts": [
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-11",
+        "text": "tam giác a b c cân tại đỉnh a nhé",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-12",
+        "text": "thầy cho hình bình hành a b c d",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-13",
+        "text": "cho hình thang ABCD, gọi gia điểm của b đờ và a c là e",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [
+          [
+            "B",
+            "D"
+          ],
+          [
+            "A",
+            "C"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-14",
+        "text": "cho tam giác ABC, kẻ đường trung trực của BC cắt AC tại H",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-15",
+        "text": "ừm tam giác đều a b c cạnh sáu xê mờ",
+        "expect_pts": [
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_lengths": [
+          [
+            "A",
+            "B",
+            6
+          ]
+        ]
+      },
+      {
+        "cid": "T10-16",
+        "text": "cho tam giác ABC, vẽ phân giác a đờ nha",
+        "expect_pts": [
+          "A",
+          "D"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "D"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-17",
+        "text": "cho hình thoi a b c d tâm ô",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-18",
+        "text": "cho tam giác ABC, ừm lấy mờ thuộc cạnh bê xê",
+        "expect_pts": [
+          "B",
+          "C",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-19",
+        "text": "đường kính a b của đường tròn ô",
+        "expect_pts": [
+          "O",
+          "A",
+          "B"
+        ],
+        "expect_aux": [
+          [
+            "A",
+            "B"
+          ]
+        ],
+        "expect_lengths": []
+      },
+      {
+        "cid": "T10-20",
+        "text": "thầy đọc lại hình thang vương a b c d",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_lengths": []
+      }
+    ]
+  },
+  {
+    "id": "T11",
+    "name": "Pyramid problems",
+    "kind": "geo3d",
+    "cases": [
+      {
+        "cid": "T11-01",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh bằng a nhân căn hai, cạnh bên SA vuông góc với mặt phẳng đáy và SA bằng hai a. Hãy tính độ dài đoạn thẳng SC.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-02",
+        "text": "Thưa thầy, cho hình chóp đều S.ABCD có tất cả các cạnh đều bằng ba xăng ti mét. Gọi O là giao điểm của AC và BD. Tính khoảng cách từ đỉnh S xuống mặt phẳng đáy ABCD.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-03",
+        "text": "Thưa thầy, cho hình chóp S.ABC có đáy ABC là tam giác vuông tại B với AB bằng a và BC bằng a căn ba. Cạnh bên SA vuông góc với mặt phẳng chứa đáy ABC và SA bằng hai a. Hãy xác định góc giữa đường thẳng SB và mặt phẳng (ABC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-04",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình chữ nhật với AB bằng a và AD bằng hai a. Cạnh SA vuông góc với đáy và SA bằng ba a. Lấy M là trung điểm của cạnh SD. Tính khoảng cách từ điểm M đến mặt phẳng (SAC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-05",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thoi cạnh bằng a và góc BAD bằng sáu mươi độ. Cạnh bên SA vuông góc với mặt phẳng đáy và SA bằng a căn ba. Gọi M là trung điểm của cạnh BC. Tính khoảng cách từ điểm A đến mặt phẳng (SMD).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-06",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình bình hành. Gọi M, N lần lượt là trung điểm của các cạnh SA và SB. Tính tỉ số thể tích của khối chóp S.MNCD và khối chóp S.ABCD.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-07",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thang vuông tại A và B với AB bằng BC bằng a và AD bằng hai a. Biết SA vuông góc với mặt phẳng đáy và SA bằng a căn năm. Hãy tính thể tích khối chóp S.ABCD.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-08",
+        "text": "Thưa thầy, cho hình chóp tam giác đều S.ABC có cạnh đáy bằng bốn xăng ti mét và chiều cao của hình chóp bằng hai xăng ti mét. Gọi H là hình chiếu vuông góc của đỉnh S lên mặt phẳng đáy ABC. Tính độ dài đoạn thẳng SH.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-09",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a. Cạnh bên SA vuông góc với đáy và SA bằng a căn sáu. Gọi M là trung điểm của CD. Tính tang của góc giữa đường thẳng SM và mặt phẳng (SAC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-10",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình chữ nhật, AB bằng hai a, AD bằng a. Cạnh SA vuông góc với mặt phẳng đáy và bằng a căn hai. Gọi I là tâm của hình chữ nhật ABCD. Tính khoảng cách từ điểm I đến mặt phẳng (SCD).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-11",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a. Cạnh bên SA vuông góc với đáy ABCD. Gọi M và N lần lượt là trung điểm của AB và AD. Chứng minh rằng mặt phẳng (SMN) vuông góc với mặt phẳng (SAC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-12",
+        "text": "Thưa thầy, cho hình chóp S.ABC có đáy ABC là tam giác đều cạnh bằng hai a. Hình chiếu vuông góc của đỉnh S lên mặt phẳng (ABC) trùng với trung điểm H của cạnh AB. Biết góc giữa mặt phẳng (SBC) và mặt phẳng (ABC) bằng sáu mươi độ. Tính thể tích khối chóp S.ABC.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "H"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-13",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thoi tâm O cạnh a và góc BAD bằng một trăm hai mươi độ. SO vuông góc với mặt phẳng (ABCD) và SO bằng a. Tính khoảng cách từ điểm O đến mặt phẳng (SBC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-14",
+        "text": "Thưa thầy, cho hình chóp tứ giác đều S.ABCD có tất cả các cạnh bằng a. Gọi M là điểm thuộc cạnh SC sao cho SM bằng hai lần MC. Tính diện tích thiết diện cắt bởi mặt phẳng đi qua M và song song với mặt phẳng (SAB) và đáy.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-15",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a, SA vuông góc với mặt phẳng (ABCD) và SA bằng a căn ba. Gọi phi là góc giữa hai mặt phẳng (SBC) và (SCD). Tính giá trị của cô sin phi.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-16",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình chữ nhật với AB bằng a và BC bằng hai a. Cạnh SA vuông góc với mặt phẳng đáy và SA bằng a. Gọi M, N lần lượt là hình chiếu vuông góc của A lên các cạnh SB và SD. Tính thể tích khối chóp A.AMN.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-17",
+        "text": "Thưa thầy, cho hình chóp S.ABC có đáy ABC là tam giác vuông cân tại A với AB bằng AC bằng a căn hai. Cạnh bên SA vuông góc với mặt phẳng (ABC) và SA bằng hai a. Gọi I là trung điểm của đoạn thẳng BC. Tính khoảng cách giữa hai đường thẳng AI và SC.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-18",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình bình hành diện tích bằng S và góc giữa hai đường chéo AC và BD bằng bốn mươi lăm độ. Biết SA vuông góc với (ABCD) và SA bằng ba xăng ti mét. Tính thể tích khối chóp.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-19",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thang vuông tại A và D với AB bằng hai a, AD bằng a và DC bằng a. Cạnh SA vuông góc với mặt phẳng (ABCD) và SA bằng a. Gọi E là trung điểm cạnh AB. Tính khoảng cách từ điểm E đến mặt phẳng (SBC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T11-20",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a. Cạnh SA vuông góc với đáy. Gọi M là điểm di động trên cạnh AB. Mặt phẳng qua S và vuông góc với SM cắt các cạnh BC và SD tại N và P. Tìm vị trí của M để diện tích tứ giác SMNP đạt giá trị nhỏ nhất.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      }
+    ]
+  },
+  {
+    "id": "T12",
+    "name": "Tetrahedron and cube problems",
+    "kind": "geo3d",
+    "cases": [
+      {
+        "cid": "T12-01",
+        "text": "Thưa thầy, cho tứ diện đều S.ABC có cạnh bằng a căn sáu. Hãy tính khoảng cách từ đỉnh S xuống mặt phẳng chứa tam giác đáy ABC.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-02",
+        "text": "Thưa thầy, cho tứ diện ABCD có các cạnh AB, AC, AD đôi một vuông góc với nhau và đôi một bằng a. Tính thể tích của khối tứ diện ABCD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-03",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có cạnh bằng a. Hãy tính độ dài của đường chéo AC phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-04",
+        "text": "Thưa thầy, cho tứ diện S.ABC có SA, SB, SC đôi một vuông góc và độ dài lần lượt là a, hai a, ba a. Tính thể tích khối tứ diện S.ABC.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-05",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có cạnh bằng hai a. Gọi M là trung điểm của cạnh A phẩy B phẩy. Tính khoảng cách từ điểm M đến mặt phẳng (ABC D phẩy).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-06",
+        "text": "Thưa thầy, cho tứ diện ABCD có AB bằng CD bằng a, AC bằng BD bằng b, AD bằng BC bằng c. Chứng minh rằng tâm của mặt cầu ngoại tiếp tứ diện ABCD trùng với trọng tâm của nó khi các cạnh thỏa mãn điều kiện đối xứng.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-07",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy cạnh a. Gọi G là trọng tâm của tam giác AB C phẩy. Tính khoảng cách từ điểm G đến mặt phẳng (B C phẩy D).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "G"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-08",
+        "text": "Thưa thầy, cho tứ diện S.ABC có tam giác ABC là tam giác đều cạnh a. Hình chiếu vuông góc của đỉnh S lên mặt phẳng (ABC) trùng với tâm O của tam giác ABC. Biết góc giữa cạnh bên và mặt phẳng đáy bằng sáu mươi độ. Tính thể tích tứ diện.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-09",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có cạnh bằng a. Hãy tính góc giữa hai đường thẳng A B phẩy và B C phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-10",
+        "text": "Thưa thầy, cho tứ diện ABCD có M và N lần lượt là trung điểm của các cạnh AB và CD. Biết đoạn thẳng MN bằng a và vuông góc với cả hai đường thẳng AB và CD. Tính thể tích tứ diện ABCD khi góc giữa AB và CD bằng sáu mươi độ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-11",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy cạnh a. Gọi M, N, P lần lượt là trung điểm của các cạnh BB phẩy, CC phẩy và C phẩy D phẩy. Xác định thiết diện cắt bởi mặt phẳng (MNP) với hình lập phương.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "M",
+          "N",
+          "P"
+        ],
+        "expect_aux": [],
+        "expect_section": true
+      },
+      {
+        "cid": "T12-12",
+        "text": "Thưa thầy, cho tứ diện đều ABCD cạnh bằng bốn xăng ti mét. Gọi M là trung điểm của cạnh AB và N là trung điểm của cạnh AC. Tính diện tích thiết diện của hình tứ diện cắt bởi mặt phẳng (DMN).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": true
+      },
+      {
+        "cid": "T12-13",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có tâm O. Lấy điểm M thuộc đoạn thẳng A phẩy C sao cho A phẩy M bằng hai lần MC. Tính tỉ số thể tích khối chóp M.ABCD và khối lập phương.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "O",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-14",
+        "text": "Thưa thầy, cho tứ diện ABCD có AB vuông góc với CD, AC vuông góc với BD và AD vuông góc với BC. Biết các cạnh đều bằng a căn hai. Tính bán kính mặt cầu ngoại tiếp khối tứ diện ABCD.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-15",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy cạnh a. Tính khoảng cách giữa hai đường thẳng chéo nhau A phẩy B và B phẩy D phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-16",
+        "text": "Thưa thầy, cho tứ diện S.ABC có các cạnh SA, SB, SC đôi một vuông góc và SA bằng SB bằng SC bằng a. Gọi G là trọng tâm tam giác ABC. Tính độ dài đoạn thẳng SG.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "G"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-17",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có cạnh bằng a. Gọi E là trung điểm của D D phẩy. Tính thể tích khối tứ diện E.AB C phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "E"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-18",
+        "text": "Thưa thầy, cho tứ diện ABCD có AB bằng sáu xăng ti mét, CD bằng tám xăng ti mét và góc giữa hai đường thẳng AB và CD bằng sáu mươi độ. Khoảng cách giữa hai đường thẳng AB và CD bằng năm xăng ti mét. Tính thể tích tứ diện.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-19",
+        "text": "Thưa thầy, cho hình lập phương ABCD.A phẩy B phẩy C phẩy D phẩy có cạnh bằng a. Tính tang của góc giữa mặt phẳng (A B phẩy D phẩy) và mặt phẳng (ABCD).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T12-20",
+        "text": "Thưa thầy, cho tứ diện đều ABCD cạnh a. Gọi M là trung điểm của BD và N là điểm trên cạnh BC sao cho BN bằng hai lần NC. Tính độ dài đoạn thẳng MN.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      }
+    ]
+  },
+  {
+    "id": "T13",
+    "name": "Rectangular box and prism problems",
+    "kind": "geo3d",
+    "cases": [
+      {
+        "cid": "T13-01",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB dài sáu xăng ti mét, AD dài bốn xăng ti mét và AA phẩy dài năm xăng ti mét. Hãy tính thể tích của khối hộp chữ nhật này.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-02",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy ABC là tam giác vuông cân tại B với AB bằng a. Cạnh bên AA phẩy bằng a căn hai. Tính thể tích khối lăng trụ ABC.A phẩy B phẩy C phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-03",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng a, AD bằng hai a và AA phẩy bằng ba a. Tính khoảng cách từ điểm A đến mặt phẳng (A phẩy BD).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-04",
+        "text": "Thưa thầy, cho hình lăng trụ đều ABC.A phẩy B phẩy C phẩy có tất cả các cạnh đều bằng a. Gọi M là trung điểm của cạnh BB phẩy. Tính khoảng cách từ điểm B phẩy đến mặt phẳng (M AC).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-05",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng a, AD bằng a căn ba và AA phẩy bằng hai a. Tính góc giữa đường thẳng A C phẩy và mặt phẳng đáy (ABCD).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-06",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy ABC là tam giác đều cạnh bằng a. Cạnh bên AA phẩy bằng a căn ba. Gọi M là trung điểm cạnh CC phẩy. Tính thể tích khối chóp M.ABC.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-07",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng ba a, AD bằng bốn a và A A phẩy bằng mười hai a. Tính bán kính mặt cầu ngoại tiếp hình hộp chữ nhật đó.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-08",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy là tam giác vuông tại A, AB bằng a, AC bằng a căn ba. Cạnh bên AA phẩy bằng hai a. Tính diện tích toàn phần của hình lăng trụ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-09",
+        "text": "Thưa thầy, cho hình lăng trụ tam giác đều ABC.A phẩy B phẩy C phẩy có cạnh đáy bằng a và chiều cao bằng a căn hai. Tính góc giữa hai đường thẳng A B phẩy và B C phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-10",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có các kích thước AB bằng a, AD bằng hai a, AA phẩy bằng hai a. Lấy M trên đoạn A A phẩy sao cho AM bằng hai lần M A phẩy. Tính thể tích khối chóp M.BCD C phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-11",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy ABC là tam giác cân tại A với AB bằng AC bằng a và góc BAC bằng một trăm hai mươi độ. Cạnh bên AA phẩy bằng a căn hai. Tính thể tích khối lăng trụ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-12",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng a căn hai, AD bằng a và AA phẩy bằng a căn ba. Tính khoảng cách từ điểm A đến mặt phẳng (B D D phẩy B phẩy).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-13",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy là hình thoi cạnh a và góc BAD bằng sáu mươi độ. Đường chéo A C phẩy của lăng trụ hợp với mặt phẳng (ABB phẩy A phẩy) một góc ba mươi độ. Tính thể tích lăng trụ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-14",
+        "text": "Thưa thầy, cho hình lăng trụ tam giác đều ABC.A phẩy B phẩy C phẩy có cạnh đáy bằng a, khoảng cách từ điểm A đến mặt phẳng (A phẩy BC) bằng a căn ba phần hai. Tính chiều cao của lăng trụ.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-15",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng a, AD bằng hai a, AA phẩy bằng ba a. Gọi M là trung điểm của C C phẩy. Tính khoảng cách giữa hai đường thẳng A phẩy C và B M.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-16",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABCD.A phẩy B phẩy C phẩy D phẩy có đáy ABCD là hình thoi cạnh a, góc BAD bằng sáu mươi độ và AA phẩy bằng a căn ba. Tính diện tích thiết diện cắt bởi mặt phẳng (ACC phẩy A phẩy).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": true
+      },
+      {
+        "cid": "T13-17",
+        "text": "Thưa thầy, cho hình lăng trụ tam giác đều ABC.A phẩy B phẩy C phẩy có cạnh đáy bằng hai a và cạnh bên bằng a căn ba. Gọi M, N lần lượt là trung điểm của các cạnh AB và A phẩy C phẩy. Tính góc giữa đường thẳng MN và mặt phẳng (ABC).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-18",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng a, AD bằng hai a và AA phẩy bằng bốn a. Một mặt phẳng (P) đi qua đỉnh A và vuông góc với đường thẳng A C phẩy. Tính diện tích thiết diện của hình hộp chữ nhật cắt bởi mặt phẳng (P).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": true
+      },
+      {
+        "cid": "T13-19",
+        "text": "Thưa thầy, cho hình lăng trụ đứng ABC.A phẩy B phẩy C phẩy có đáy ABC là tam giác vuông tại A, AB bằng a, AC bằng a căn ba. Cạnh bên AA phẩy bằng a. Gọi M là trung điểm của BC. Tính khoảng cách từ điểm M đến mặt phẳng (AB phẩy C phẩy).",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T13-20",
+        "text": "Thưa thầy, cho hình hộp chữ nhật ABCD.A phẩy B phẩy C phẩy D phẩy có AB bằng hai xăng ti mét, AD bằng ba xăng ti mét và AA phẩy bằng sáu xăng ti mét. Tính thể tích khối cầu ngoại tiếp hình hộp chữ nhật này.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      }
+    ]
+  },
+  {
+    "id": "T14",
+    "name": "Round solids and intersections",
+    "kind": "geo3d",
+    "cases": [
+      {
+        "cid": "T14-01",
+        "text": "Thưa thầy, cho hình nón tròn xoay có bán kính đáy bằng năm xăng ti mét và đường sinh bằng mười ba xăng ti mét. Hãy tính chiều cao của hình nón.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-02",
+        "text": "Thưa thầy, cho hình trụ có bán kính đáy bằng bốn xăng ti mét và chiều cao bằng sáu xăng ti mét. Hãy tính thể tích khối trụ tròn xoay này.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-03",
+        "text": "Thưa thầy, cho mặt cầu có bán kính bằng sáu xăng ti mét. Hãy tính diện tích mặt cầu và thể tích khối cầu tương ứng.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-04",
+        "text": "Thưa thầy, cho hình nón có đỉnh S, tâm đáy O, bán kính R bằng ba xăng ti mét và góc ở đỉnh bằng sáu mươi độ. Tính diện tích xung quanh của hình nón.",
+        "expect_pts": [
+          "S",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-05",
+        "text": "Thưa thầy, cho hình trụ có hai đáy là hai hình tròn tâm O và O phẩy, bán kính đáy R bằng năm xăng ti mét. Một mặt phẳng cắt trục O O phẩy theo thiết diện là hình vuông cạnh bằng mười xăng ti mét. Tính diện tích toàn phần của hình trụ.",
+        "expect_pts": [
+          "O",
+          "O'"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-06",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thang lớn đáy AD. Gọi I là giao điểm của đường thẳng SC và mặt phẳng (AMN) với M, N lần lượt là trung điểm của các cạnh SA và SB. Hãy xác định điểm I.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N",
+          "I"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-07",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình bình hành tâm O. Gọi giao điểm của đường thẳng SD và mặt phẳng (SAC) là chính điểm nào hay xác định điểm chung thứ hai của hai mặt phẳng (SAD) và (SBC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-08",
+        "text": "Thưa thầy, cho hình nón tròn xoay đỉnh S, chiều cao h bằng bốn xăng ti mét, bán kính đáy R bằng ba xăng ti mét. Một mặt phẳng đi qua đỉnh S cắt hình nón theo thiết diện là một tam giác cân có độ dài dây cung đáy bằng bốn xăng ti mét. Tính diện tích thiết diện đó.",
+        "expect_pts": [
+          "S"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-09",
+        "text": "Thưa thầy, cho hình trụ có bán kính đáy R bằng căn ba xăng ti mét và chiều cao h bằng hai xăng ti mét. Cắt hình trụ bởi một mặt phẳng song song với trục và cách trục một khoảng bằng một xăng ti mét. Tính diện tích thiết diện thu được.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-10",
+        "text": "Thưa thầy, cho mặt cầu tâm O bán kính R bằng năm xăng ti mét. Một mặt phẳng cắt mặt cầu theo giao tuyến là một đường tròn có bán kính bằng bốn xăng ti mét. Tính khoảng cách từ tâm O đến mặt phẳng cắt đó.",
+        "expect_pts": [
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-11",
+        "text": "Thưa thầy, cho tứ diện S.ABC. Gọi M, N lần lượt là trung điểm của các cạnh SA và SB. Xác định giao tuyến của hai mặt phẳng (CMN) và (SAB).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-12",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thang với AB song song với CD. Gọi I là giao điểm của hai đường thẳng AC và BD, J là giao điểm của AD và BC. Tìm giao tuyến của hai mặt phẳng (SIJ) và (SCD).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "I",
+          "J"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-13",
+        "text": "Thưa thầy, cho hình nón có bán kính đáy R bằng bốn xăng ti mét và đường sinh l bằng năm xăng ti mét. Cắt hình nón bởi một mặt phẳng đi qua đỉnh và tạo với trục hình nón một góc ba mươi độ. Tính diện tích thiết diện.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-14",
+        "text": "Thưa thầy, cho hình trụ có bán kính đáy bằng R và chiều cao bằng R căn ba. Một khối cầu có bán kính bằng R ngoại tiếp hình trụ đó. Hãy tính thể tích của khối cầu.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-15",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình vuông cạnh a. Gọi M là trung điểm của SA. Tìm giao điểm của đường thẳng MC và mặt phẳng (SBD).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-16",
+        "text": "Thưa thầy, cho mặt cầu tâm O ngoại tiếp hình chóp S.ABCD có đáy là hình vuông cạnh a và cạnh bên SA vuông góc với đáy, SA bằng hai a. Tính bán kính R của mặt cầu đó.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-17",
+        "text": "Thưa thầy, cho hình nón nội tiếp trong một hình cầu bán kính R lớn. Biết chiều cao của hình nón bằng ba phần hai R. Tính tỷ số thể tích của hình nón và hình cầu.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-18",
+        "text": "Thưa thầy, cho hình chóp S.ABC có đáy ABC là tam giác vuông cân tại A với AB bằng a. Cạnh SA vuông góc với mặt phẳng đáy. Tìm giao tuyến của hai mặt phẳng (SBC) và mặt phẳng đi qua A vuông góc với SB.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-19",
+        "text": "Thưa thầy, cho hình trụ có bán kính đáy R và chiều cao h bằng hai R. Hai điểm A và B lần lượt nằm trên đường tròn đáy thứ nhất và đáy thứ hai sao cho khoảng cách giữa trục hình trụ và đường thẳng AB bằng R chia hai. Tính góc giữa AB và trục hình trụ.",
+        "expect_pts": [
+          "A",
+          "B"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      },
+      {
+        "cid": "T14-20",
+        "text": "Thưa thầy, cho hình chóp S.ABCD có đáy ABCD là hình thang đáy lớn AB. Gọi M, N lần lượt là trọng tâm của các tam giác SAB và SCD. Tìm giao điểm của đường thẳng MN và mặt phẳng (SAC).",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D",
+          "M",
+          "N"
+        ],
+        "expect_aux": [],
+        "expect_section": false
+      }
+    ]
+  },
+  {
+    "id": "T15",
+    "name": "Multi-turn chains and noisy STT",
+    "kind": "geo3d",
+    "cases": [
+      {
+        "cid": "T15-01",
+        "text": "Thưa thầy, cho hình chớp s a b c d đáy là hình vuông cạnh a.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chớp s a b c d đáy là hình vuông cạnh a.",
+          "Cạnh bên s a vuông góc với đáy và bằng a căn hai.",
+          "Gọi mờ là trung điểm của s b.",
+          "Hãy tính khoảng cách từ điểm mờ đến mặt phẳng a c đờ.",
+          "Và tính thể tích khối chóp mờ a c đờ."
+        ]
+      },
+      {
+        "cid": "T15-02",
+        "text": "Thưa thầy, xét tứ diện s a b c đôi một vuông góc.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, xét tứ diện s a b c đôi một vuông góc.",
+          "Biết s a bằng a, s b bằng hai a, s c bằng ba a.",
+          "Gọi mờ nờ lần lượt là trung điểm của s b và s c.",
+          "Hãy xác định giao tuyến của mặt phẳng mờ nờ a và mặt phẳng s a c.",
+          "Tính diện tích thiết diện tạo bởi mặt phẳng mờ nờ a."
+        ]
+      },
+      {
+        "cid": "T15-03",
+        "text": "Thưa thầy, cho hình lăng chu đứng a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình lăng chu đứng a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+          "Đáy là hình chữ nhật với a b bằng a và a đờ bằng hai a.",
+          "Cạnh bên a a phẩy bằng ba a.",
+          "Gọi i là tâm của hình chữ nhật a b c d.",
+          "Tính thể tích khối chóp i chấm a phẩy b phẩy c phẩy d phẩy."
+        ]
+      },
+      {
+        "cid": "T15-04",
+        "text": "Thưa thầy, cho hình chóp s a b c d có đáy là hình thoi.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chóp s a b c d có đáy là hình thoi.",
+          "Góc b a đờ bằng sáu mươi độ và cạnh bằng a.",
+          "Hình chiếu vuông góc của s lên mặt phẳng đáy trùng với tâm ô của hình thoi.",
+          "Biết s ô bằng a căn ba phần hai.",
+          "Tính góc giữa mặt phẳng s b c và mặt phẳng đáy."
+        ]
+      },
+      {
+        "cid": "T15-05",
+        "text": "Thưa thầy, cho tứ diện s a b c có đáy a b c là tam giác đều.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho tứ diện s a b c có đáy a b c là tam giác đều.",
+          "Cạnh đáy bằng bốn xăng ti mét.",
+          "Cạnh bên s a vuông góc với mặt phẳng đáy a b c.",
+          "S a bằng hai căn ba xăng ti mét.",
+          "Xác định góc giữa s b và mặt phẳng a b c."
+        ]
+      },
+      {
+        "cid": "T15-06",
+        "text": "Thưa thầy, cho hình hộp chữ nhật a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình hộp chữ nhật a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+          "Cho a b bằng sáu, a đờ bằng tám, a a phẩy bằng mười xăng ti mét.",
+          "Nối mờ và nờ lần lượt là trung điểm của a b và c đờ.",
+          "Lấy thêm điểm p là trung điểm của a phẩy b phẩy.",
+          "Tính diện tích thiết diện cắt bởi mặt phẳng mờ nờ p."
+        ]
+      },
+      {
+        "cid": "T15-07",
+        "text": "Thưa thầy, ta có hình chóp tứ giác đều s a b c d.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, ta có hình chóp tứ giác đều s a b c d.",
+          "Tất cả các cạnh đều bằng a.",
+          "Gọi mờ là điểm trên cạnh s c sao cho s m bằng hai lần m c.",
+          "Lập mặt phẳng đi qua mờ và song song với s a và b c.",
+          "Tính diện tích thiết diện của hình chóp."
+        ]
+      },
+      {
+        "cid": "T15-08",
+        "text": "Thưa thầy, xét khối lăng trụ tam giác đều.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, xét khối lăng trụ tam giác đều.",
+          "Ký hiệu là a b c chấm a phẩy b phẩy c phẩy.",
+          "Cạnh đáy bằng a và chiều cao bằng a căn hai.",
+          "Gọi i là trung điểm của a b phẩy.",
+          "Tính khoảng cách từ i đến mặt phẳng a phẩy b c."
+        ]
+      },
+      {
+        "cid": "T15-09",
+        "text": "Thưa thầy, cho hình nón đỉnh s có bán kính đáy r bằng năm.",
+        "expect_pts": [
+          "S"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình nón đỉnh s có bán kính đáy r bằng năm.",
+          "Đường sinh l bằng mười ba xăng ti mét.",
+          "Cắt hình nón bởi mặt phẳng qua đỉnh s tạo thành thiết diện tam giác cân.",
+          "Biết góc ở đỉnh của thiết diện bằng sáu mươi độ.",
+          "Tính diện tích tam giác thiết diện đó."
+        ]
+      },
+      {
+        "cid": "T15-10",
+        "text": "Thưa thầy, cho hình chóp s a b c d.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chóp s a b c d.",
+          "Đáy a b c d là hình thang vuông tại a và b.",
+          "Biết a b bằng b c bằng a, a đờ bằng hai a.",
+          "S a vuông góc với đáy a b c d và s a bằng a căn năm.",
+          "Tính thể tích khối chóp s a b c d."
+        ]
+      },
+      {
+        "cid": "T15-11",
+        "text": "Thưa thầy, cho hình lập phương a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình lập phương a b c d chấm a phẩy b phẩy c phẩy d phẩy.",
+          "Cạnh hình lập phương bằng a.",
+          "Lấy điểm mờ thuộc a phẩy c sao cho a phẩy mờ bằng hai lần m c.",
+          "Tính thể tích khối chóp mờ a b c d.",
+          "Suy ra tỉ số thể tích."
+        ]
+      },
+      {
+        "cid": "T15-12",
+        "text": "Thưa thầy, cho tứ diện đều a b c d.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho tứ diện đều a b c d.",
+          "Cạnh tứ diện bằng a căn sáu.",
+          "Gọi mờ nờ lần lượt là trung điểm của a b và c đờ.",
+          "Tính độ dài đoạn mờ nờ.",
+          "Chứng minh mờ nờ vuông góc với cả a b và c đờ."
+        ]
+      },
+      {
+        "cid": "T15-13",
+        "text": "Thưa thầy, cho hình trụ tròn xoay có bán kính r và chiều cao h.",
+        "expect_pts": [],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình trụ tròn xoay có bán kính r và chiều cao h.",
+          "Biết h bằng r căn ba.",
+          "Một mặt phẳng song song với trục cách trục một khoảng bằng r chia hai.",
+          "Cắt hình trụ theo thiết diện là hình chữ nhật.",
+          "Tính diện tích thiết diện đó theo r."
+        ]
+      },
+      {
+        "cid": "T15-14",
+        "text": "Thưa thầy, cho hình chóp s a b c.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chóp s a b c.",
+          "Đáy a b c là tam giác vuông tại b.",
+          "Biết a b bằng a và b c bằng a căn ba.",
+          "S a vuông góc với mặt phẳng đáy và s a bằng hai a.",
+          "Tính khoảng cách từ a đến mặt phẳng s b c."
+        ]
+      },
+      {
+        "cid": "T15-15",
+        "text": "Thưa thầy, cho hình hộp chữ nhật a b c d chấm a phẩy b phẩy c phẩy d phẩy có kích thước.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "A'",
+          "B'",
+          "C'",
+          "D'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình hộp chữ nhật a b c d chấm a phẩy b phẩy c phẩy d phẩy có kích thước.",
+          "a b bằng a, a đờ bằng hai a, a a phẩy bằng ba a.",
+          "Gọi ô là tâm của hình hộp.",
+          "Tính khoảng cách từ ô đến mặt phẳng a phẩy b c đờ phẩy.",
+          "Và tính thể tích khối tứ diện ô a b c."
+        ]
+      },
+      {
+        "cid": "T15-16",
+        "text": "Thưa thầy, cho mặt cầu tâm ô bán kính r bằng mười.",
+        "expect_pts": [
+          "O"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho mặt cầu tâm ô bán kính r bằng mười.",
+          "Cắt mặt cầu bởi một mặt phẳng.",
+          "Khoảng cách từ tâm ô đến mặt phẳng cắt bằng sáu.",
+          "Tính bán kính của đường tròn giao tuyến.",
+          "Tính diện tích hình tròn giao tuyến đó."
+        ]
+      },
+      {
+        "cid": "T15-17",
+        "text": "Thưa thầy, cho hình chóp s a b c d có đáy là hình vuông.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chóp s a b c d có đáy là hình vuông.",
+          "Cạnh bên s a vuông góc với đáy và bằng a căn sáu.",
+          "Gọi mờ là trung điểm của c đờ.",
+          "Tính tang của góc giữa đường thẳng s mờ và mặt phẳng s a c.",
+          "Suy ra giá trị góc mờ."
+        ]
+      },
+      {
+        "cid": "T15-18",
+        "text": "Thưa thầy, cho tứ diện s a b c d có các cạnh đôi một vuông góc.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho tứ diện s a b c d có các cạnh đôi một vuông góc.",
+          "Hoặc giả sử s a, s b, s c đôi một vuông góc.",
+          "Độ dài s a bằng a, s b bằng b, s c bằng c.",
+          "Tính bán kính mặt cầu ngoại tiếp tứ diện s a b c.",
+          "Viết công thức tính nhanh."
+        ]
+      },
+      {
+        "cid": "T15-19",
+        "text": "Thưa thầy, cho hình lăng trụ tam giác đều a b c chấm a phẩy b phẩy c phẩy.",
+        "expect_pts": [
+          "A",
+          "B",
+          "C",
+          "A'",
+          "B'",
+          "C'"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình lăng trụ tam giác đều a b c chấm a phẩy b phẩy c phẩy.",
+          "Tất cả các cạnh đều bằng a.",
+          "Gọi mờ là trung điểm của a phẩy b phẩy.",
+          "Xác định thiết diện cắt bởi mặt phẳng a m c phẩy.",
+          "Tính diện tích thiết diện đó."
+        ]
+      },
+      {
+        "cid": "T15-20",
+        "text": "Thưa thầy, cho hình chóp s a b c d có đáy là hình bình hành.",
+        "expect_pts": [
+          "S",
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "expect_aux": [],
+        "expect_section": false,
+        "steps": [
+          "Thưa thầy, cho hình chóp s a b c d có đáy là hình bình hành.",
+          "Gọi mờ nờ lần lượt là trung điểm của s a và s b.",
+          "Chứng minh mờ nờ song song với a b.",
+          "Tìm giao điểm của s c và mặt phẳng mờ nờ c đờ.",
+          "Tính tỉ số thể tích hai khối chóp cắt ra."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "T20",
+    "name": "Frontend Edge Cases and Guard Checks",
+    "kind": "fe_edge_and_guard",
+    "cases": [
+      {
+        "cid": "T20_01",
+        "subkind": "noise_null",
+        "text": ""
+      },
+      {
+        "cid": "T20_02",
+        "subkind": "noise_null",
+        "text": "   "
+      },
+      {
+        "cid": "T20_03",
+        "subkind": "noise_null",
+        "text": "xin chào các em"
+      },
+      {
+        "cid": "T20_04",
+        "subkind": "noise_null",
+        "text": "hôm nay trời đẹp quá"
+      },
+      {
+        "cid": "T20_05",
+        "subkind": "noise_null",
+        "text": "12345"
+      },
+      {
+        "cid": "T20_06",
+        "subkind": "noise_null",
+        "text": "alo 1 2 3"
+      },
+      {
+        "cid": "T20_07",
+        "subkind": "noise_null",
+        "text": "thầy uống nước đã"
+      },
+      {
+        "cid": "T20_08",
+        "subkind": "noise_null",
+        "text": "cảm ơn em"
+      },
+      {
+        "cid": "T20_09",
+        "subkind": "noise_null",
+        "text": "mở cửa sổ đi"
+      },
+      {
+        "cid": "T20_10",
+        "subkind": "noise_null",
+        "text": "bài tập về nhà trang 12"
+      },
+      {
+        "cid": "T20_11",
+        "subkind": "valid_check",
+        "text": "mở mô phỏng áp suất chất lỏng"
+      },
+      {
+        "cid": "T20_12",
+        "subkind": "valid_check",
+        "text": "hiển thị đòn bẩy lực"
+      },
+      {
+        "cid": "T20_13",
+        "subkind": "valid_check",
+        "text": "tăng lực điện từ lên năm mươi"
+      },
+      {
+        "cid": "T20_14",
+        "subkind": "valid_check",
+        "text": "xoay góc con lắc đơn lại gần"
+      },
+      {
+        "cid": "T20_15",
+        "subkind": "valid_check",
+        "text": "vẽ đồ thị hàm số y bằng x bình phương"
+      },
+      {
+        "cid": "T20_16",
+        "subkind": "valid_check",
+        "text": "mô phỏng quá trình quang hợp"
+      },
+      {
+        "cid": "T20_17",
+        "subkind": "valid_check",
+        "text": "đóng mô phỏng lại"
+      },
+      {
+        "cid": "T20_18",
+        "subkind": "valid_check",
+        "text": "chuyển sang không gian ba chiều"
+      },
+      {
+        "cid": "T20_19",
+        "subkind": "valid_check",
+        "text": "giải thích định luật Archimedes"
+      },
+      {
+        "cid": "T20_20",
+        "subkind": "valid_check",
+        "text": "xóa bảng và quay lại trang trước"
+      }
+    ]
+  }
+]

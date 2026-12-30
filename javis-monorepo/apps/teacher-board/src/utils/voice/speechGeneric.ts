@@ -82,9 +82,12 @@ const PHONETIC_RE =
 
 /** Chuẩn hóa cách phát âm / phiên âm tiếng Việt lệch phổ biến cho tên định luật & mô hình STEM (một lượt quét) */
 export function normalizeVoicePhonetics(folded: string): string {
-  if (!PHONETIC_RE.test(folded)) return folded;
+  let out = folded;
+  // "định luật ôm" / "ôm cho toàn mạch" / "mạch ôm" → "ohm" (không đụng tới "20 ôm" khi phân tích đơn vị)
+  out = out.replace(/(?<=\b(?:dinh luat|mach|he thuc)\s)om\b|\bom(?=\s+(?:cho\s+)?(?:toan|doan)\s+mach\b)/g, 'ohm');
+  if (!PHONETIC_RE.test(out)) return out;
   PHONETIC_RE.lastIndex = 0;
-  return folded.replace(PHONETIC_RE, (m) => {
+  return out.replace(PHONETIC_RE, (m) => {
     if (m[0] === 'a') return 'archimedes';
     if (m[0] === 'n') return 'newton';
     if (m[0] === 'c') return 'coulomb';
@@ -94,6 +97,21 @@ export function normalizeVoicePhonetics(folded: string): string {
     return 'hooke';
   });
 }
+
+/** Biệt danh tự nhiên bằng giọng nói tiếng Việt ánh xạ sang preset có thật trong PRESETS (dự phòng khi từ khóa chính hẹp hơn) */
+const VOICE_PRESET_ALIASES: [RegExp, string][] = [
+  [/\b(?:momen luc|quy tac momen|don bay)\b/, 'PHYS_MOMENT_LEVER'],
+  [/\b(?:ap suat.*chat long|su noi|vat noi|luc day archimedes)\b/, 'PHYS_FLUID_PRESSURE'],
+  [/\bcon lac don\b/, 'PHYS_LAB_PENDULUM_G'],
+  [/\b(?:dinh luat newton|dinh luat 2 newton|dinh luat ii newton)\b/, 'PHYS_NEWTON_LAWS'],
+  [/\b(?:do cung lo xo|dinh luat hooke|lo xo)\b/, 'PHYS_SPRING_HOOKE'],
+  [/\b(?:mach dien kin|dinh luat ohm)\b/, 'PHYS_DC_CIRCUIT'],
+  [/\bgiao thoa.*(?:anh sang|song)\b/, 'PHYS_YOUNG_INTERFERENCE'],
+  [/\btoc do phan ung\b/, 'CHEM_KINETICS'],
+  [/\bquang hop\b/, 'BIO_LAB_LEAF_STARCH'],
+  [/\b(?:cau truc adn|nhan doi adn|adn|dna)\b/, 'BIO_DNA_FORK'],
+  [/\b(?:mendel|di truyen)\b/, 'BIO_MENDEL_EXTENDED'],
+];
 
 /** tên mô hình nói trong lời (từ khóa của preset, đã bỏ dấu và chuẩn hóa phiên âm tiếng Việt) */
 export function detectPreset(text: string): string | null {
@@ -109,7 +127,11 @@ export function detectPreset(text: string): string | null {
       if (at === 0) break;
     }
   }
-  return best;
+  if (best) return best;
+  for (const [re, id] of VOICE_PRESET_ALIASES) {
+    if (re.test(t) && Object.prototype.hasOwnProperty.call(PRESETS, id)) return id;
+  }
+  return null;
 }
 
 interface Mention {

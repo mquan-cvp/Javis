@@ -63,7 +63,7 @@ function findMatchingControl(folded: string, ctls: Control[], openId: string): C
     if (/vi tri|loi sat|lech tam/.test(lbl) && /loi sat|cuon sat|thanh sat|vi tri/.test(folded)) score += 6;
     if (/dong dien/.test(lbl) && /dong dien|cuong do|ampe/.test(folded)) score += 6;
     if (/so vong/.test(lbl) && /so vong|vong day/.test(folded)) score += 6;
-    if (/do sau/.test(lbl) && /do sau|sau hon|nong hon|nhung sau/.test(folded)) score += 6;
+    if (/do sau/.test(lbl) && /do sau|sau hon|sau them|nong hon|nhung sau|chim|nhan chim|kich day|mat thoang|xuong sau/.test(folded)) score += 6;
     if (/khoi luong rieng.*vat/.test(lbl) && /vat|nang hon|nhe hon/.test(folded)) score += 5;
     if (/khoi luong rieng.*chat long/.test(lbl) && /chat long|nuoc|dau/.test(folded)) score += 5;
 
@@ -172,7 +172,7 @@ function parseElectromagnetMotion(folded: string): RelativeVoiceResult | null {
 
   // 4a) Đưa vào chính giữa / vào hết trong cuộn dây
   if (
-    /\b(?:vao giua|vo giua|vao tam|vo tam|vao han|vo han|vao het|vo het|day het|dua het|nam giua|chui het|sau ben trong|o giua)\b/.test(folded) ||
+    /\b(?:vao giua|vo giua|chinh giua|vao tam|vo tam|vao han|vo han|vao het|vo het|day het|dua het|nam giua|chui het|sau ben trong|o giua)\b/.test(folded) ||
     (/(?:dua|day|cho|keo|di chuyen).*(?:vao trong|vo trong|vao ong day|vo ong day|vao cuon day|vo cuon day)/.test(folded) &&
       !/\b(?:gan hon|mot chut|them|nhich)\b/.test(folded))
   ) {
@@ -276,10 +276,17 @@ export function parseRelativeVoiceMotion(
   const ctls = controlsOf(openTemplateId);
   if (!ctls.length) return null;
 
-  // Nếu có số xuất hiện mà không đi kèm từ tương đối ("thêm", "bớt", "hơn", "nữa") thì nhường cho interpretSpeech
+  // Nếu có số xuất hiện mà không đi kèm từ tương đối ("thêm", "bớt", "hơn", "nữa") thì nhường cho interpretSpeech.
+  // Bỏ qua các từ tiếng Việt sau khi bỏ dấu trùng với chữ số: "độ sâu" (sau ≠ 6), "một chút/ít/tí/nửa" (mot ≠ số đo).
   const toks = tokenize(folded);
   let hasNumber = false;
   for (let i = 0; i < toks.length; i++) {
+    const tok = toks[i];
+    const prev = toks[i - 1];
+    const next = toks[i + 1];
+    if (tok === 'sau' && (prev === 'do' || prev === 'chim' || prev === 'xuong' || next === 'hon' || next === 'len' || next === 'xuong' || next === 'nhat' || next === 'kich' || next === 'them')) continue;
+    if (tok === 'mot' && (next === 'chut' || next === 'it' || next === 'ti' || next === 'nua')) continue;
+    if (tok === 'tu' && next === 'dau') continue;
     if (parseNumberAt(toks, i)) {
       hasNumber = true;
       break;
@@ -289,7 +296,7 @@ export function parseRelativeVoiceMotion(
     return null;
   }
 
-  if (/\b(?:dat lai tham so|dat lai|ve mac dinh|nhu ban dau)\b/.test(folded)) {
+  if (/\b(?:dat lai tham so|dat lai|ve mac dinh|nhu ban dau|reset|thiet lap lai|tu dau)\b/.test(folded)) {
     const targets: Record<string, RelativeOp> = {};
     for (const c of ctls) targets[c.key] = 'reset';
     return {
@@ -300,15 +307,15 @@ export function parseRelativeVoiceMotion(
   }
 
   let op: RelativeOp | null = null;
-  if (/\b(?:toi da|het co|lon nhat|cao nhat|sau nhat|max)\b/.test(folded)) op = 'max';
-  else if (/\b(?:toi thieu|nho nhat|thap nhat|min)\b/.test(folded)) op = 'min';
-  else if (/\b(?:vao giua|o giua|trung tam|ve giua)\b/.test(folded)) op = 'center';
+  if (/\b(?:toi da|het co|lon nhat|cao nhat|sau nhat|cuc dai|kich day|het muc|max)\b/.test(folded)) op = 'max';
+  else if (/\b(?:toi thieu|nho nhat|thap nhat|cuc tieu|sat mat thoang|mat thoang|min)\b/.test(folded)) op = 'min';
+  else if (/\b(?:vao giua|o giua|chinh giua|trung tam|ve giua)\b/.test(folded)) op = 'center';
   else if (/\b(?:dao chieu|doi chieu|nguoc chieu)\b/.test(folded)) op = 'flip';
   else if (/\b(?:tien gan|lai gan|gan hon|sat hon|day vao|dua vao)\b/.test(folded)) op = 'closer';
   else if (/\b(?:ra xa|xa hon|keo ra|rut ra|lui ra)\b/.test(folded)) op = 'farther';
-  else if (/\b(?:tang|lon hon|cao hon|sau hon|manh hon|nhanh hon|nang hon|nhieu hon|nhich len|day len)\b/.test(folded))
+  else if (/\b(?:tang|lon hon|cao hon|sau hon|sau them|xuong sau|chim sau|nhan chim|manh hon|nhanh hon|nang hon|nhieu hon|nhich len|day len)\b/.test(folded))
     op = 'increase';
-  else if (/\b(?:giam|nho hon|thap hon|nong hon|yeu hon|cham hon|nhe hon|it hon|ha xuong|keo xuong|bot)\b/.test(folded))
+  else if (/\b(?:giam|nho hon|thap hon|nong hon|yeu hon|cham hon|nhe hon|it hon|ha xuong|keo xuong|dua len|noi len|bot)\b/.test(folded))
     op = 'decrease';
 
   if (!op) return null;

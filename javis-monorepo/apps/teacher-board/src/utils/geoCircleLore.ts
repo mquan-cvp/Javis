@@ -471,8 +471,24 @@ export function runCircleLore(api: LoreApi, sentences: string[], st: State): num
     if (c && oP && (r = /(?:[Tt]ừ|[Qq]ua)\s*(?:một\s*)?(?:điểm\s*)?([A-Z]'?)\s*(?:cố định\s*)?(?:nằm\s*|ở\s*)?(?:bên\s*)?(?:ngoài|kẻ)/u.exec(s)) && !has(r[1]) && /ngoài/.test(s)) {
       mk(r[1], outAt(r[1], 2.4, 0.1), `${r[1]} ở ngoài đường tròn`);
     }
-    // ---- "điểm A nằm ngoài (O)" (không mở đầu bằng "Từ")
-    if (c && oP && (r = /điểm\s*([A-Z]'?)\s*(?:nằm\s*|ở\s*)(?:bên\s*)?ngoài/u.exec(s)) && !has(r[1])) mk(r[1], outAt(r[1], 2.4, 0.1), `${r[1]} ở ngoài đường tròn`);
+    // ---- "điểm A nằm ngoài (O)" (không mở đầu bằng "Từ"); nếu đề cho sẵn OA = d > R thì đặt đúng khoảng cách d
+    if (c && oP && (r = /điểm\s*([A-Z]'?)\s*(?:nằm\s*|ở\s*)(?:bên\s*)?ngoài/u.exec(s)) && !has(r[1])) {
+      let mult = 2.4;
+      let yOff = 0.1;
+      if (o && c.r > 1e-6) {
+        const dRe = new RegExp(`(?<![A-Za-z'])(?:${o}${r[1]}|${r[1]}${o})\\s*=\\s*(\\d+(?:[.,]\\d+)?)`, 'u').exec(`${s} ; ${sentences.join(' ; ')}`);
+        if (dRe) {
+          const dv = parseFloat(dRe[1].replace(',', '.'));
+          if (Number.isFinite(dv) && dv > c.r + 1e-6) {
+            const ratio = dv / c.r;
+            const normFactor = ratio / Math.hypot(2.4, 0.1);
+            mult = 2.4 * normFactor;
+            yOff = 0.1 * normFactor;
+          }
+        }
+      }
+      mk(r[1], outAt(r[1], mult, yOff), `${r[1]} ở ngoài đường tròn`);
+    }
 
     // ---- "tiếp tuyến AB, AC" mà A chưa có: A là điểm ngoài đường tròn
     if (c && oP && (r = /tiếp tuyến\s*([A-Z]'?)([A-Z]'?)\s*(?:,|và)?\s*\1([A-Z]'?)/u.exec(s)) && !has(r[1])) mk(r[1], outAt(r[1], 2.3, 0.15), `${r[1]} ở ngoài đường tròn`);

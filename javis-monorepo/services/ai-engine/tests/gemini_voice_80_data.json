@@ -1,0 +1,697 @@
+[
+  {
+    "id": "T16",
+    "name": "Backend Open Simulation Tool Routing",
+    "kind": "be_open_sim",
+    "cases": [
+      {
+        "cid": "T16_01",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "params": {
+          "rhoO": 800,
+          "h": 5
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_02",
+        "template_id": "PHYS_MOMENT_LEVER",
+        "params": {
+          "force": 50,
+          "distance": 2.5
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_03",
+        "template_id": "PHYS_ELECTROMAGNET",
+        "params": {
+          "current": 3.2,
+          "turns": 150
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_04",
+        "template_id": "PHYS_EM_INDUCTION",
+        "params": {
+          "velocity": 1.5,
+          "b_field": 0.8
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_05",
+        "template_id": "PHYS_DC_CIRCUIT",
+        "params": {
+          "voltage": 12,
+          "resistance": 4
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_06",
+        "template_id": "PHYS_FREE_FALL",
+        "params": {
+          "height": 20,
+          "mass": 2
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_07",
+        "template_id": "PHYS_LAB_PENDULUM_G",
+        "params": {
+          "length": 1.2,
+          "gravity": 9.8
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_08",
+        "template_id": "CHEM_LAB_KMNO4_FE2",
+        "params": {
+          "acid_conc": 0.1,
+          "base_vol": 25
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_09",
+        "template_id": "CHEM_KINETICS",
+        "params": {
+          "temperature": 300,
+          "concentration": 0.5
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_10",
+        "template_id": "BIO_LAB_LEAF_STARCH",
+        "params": {
+          "light_intensity": 80,
+          "co2_level": 400
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_11",
+        "template_id": "BIO_MITOSIS",
+        "params": {
+          "phase": 2,
+          "speed": 1
+        },
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_12",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "params": {},
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_13",
+        "template_id": "PHYS_DC_CIRCUIT",
+        "params": {},
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_14",
+        "template_id": "BIO_LAB_LEAF_STARCH",
+        "params": {},
+        "expect_ok": true
+      },
+      {
+        "cid": "T16_15",
+        "template_id": "FAKE_MODEL_99",
+        "params": {
+          "a": 1
+        },
+        "expect_ok": false
+      },
+      {
+        "cid": "T16_16",
+        "template_id": "",
+        "params": {},
+        "expect_ok": false
+      },
+      {
+        "cid": "T16_17",
+        "template_id": "UNKNOWN_TEMPLATE",
+        "params": {
+          "param": 10
+        },
+        "expect_ok": false
+      },
+      {
+        "cid": "T16_18",
+        "template_id": "PHYS_NONEXISTENT",
+        "params": {},
+        "expect_ok": false
+      },
+      {
+        "cid": "T16_19",
+        "template_id": "MATH_INVALID_SIM",
+        "params": {
+          "x": 5
+        },
+        "expect_ok": false
+      },
+      {
+        "cid": "T16_20",
+        "template_id": "NULL_SIMULATION",
+        "params": null,
+        "expect_ok": false
+      }
+    ]
+  },
+  {
+    "id": "T17",
+    "name": "Backend Update Simulation Parameters",
+    "kind": "be_update_params",
+    "cases": [
+      {
+        "cid": "T17_01",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "args": {
+          "target": "closer",
+          "duration_ms": 1000
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_02",
+        "template_id": "PHYS_MOMENT_LEVER",
+        "args": {
+          "target": "farther",
+          "duration_ms": 500
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_03",
+        "template_id": "PHYS_DC_CIRCUIT",
+        "args": {
+          "target": "center"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_04",
+        "template_id": "PHYS_LAB_PENDULUM_G",
+        "args": {
+          "target": "oscillate",
+          "duration_ms": 2000
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_05",
+        "template_id": "PHYS_FREE_FALL",
+        "args": {
+          "target": "stop"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_06",
+        "template_id": "CHEM_LAB_KMNO4_FE2",
+        "args": {
+          "target": "increase",
+          "delta": 5
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_07",
+        "template_id": "CHEM_KINETICS",
+        "args": {
+          "target": "decrease",
+          "delta": -2
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_08",
+        "template_id": "BIO_LAB_LEAF_STARCH",
+        "args": {
+          "target": "min"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_09",
+        "template_id": "BIO_MITOSIS",
+        "args": {
+          "target": "max"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_10",
+        "template_id": "PHYS_ELECTROMAGNET",
+        "args": {
+          "target": "flip"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_11",
+        "template_id": "PHYS_EM_INDUCTION",
+        "args": {
+          "target": "reset"
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_12",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "args": {
+          "duration_ms": 50000
+        },
+        "expect_ok": false,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_13",
+        "template_id": "PHYS_DC_CIRCUIT",
+        "args": {
+          "duration_ms": 100
+        },
+        "expect_ok": false,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_14",
+        "template_id": "PHYS_LAB_PENDULUM_G",
+        "args": {
+          "delta": 10
+        },
+        "expect_ok": true,
+        "expect_action": "UPDATE_PARAMS"
+      },
+      {
+        "cid": "T17_15",
+        "template_id": "PHYS_FLUID_PRESSURE",
+        "args": {},
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T17_16",
+        "template_id": "PHYS_MOMENT_LEVER",
+        "args": {
+          "target": true
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T17_17",
+        "template_id": "PHYS_DC_CIRCUIT",
+        "args": {
+          "delta": "NaN"
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T17_18",
+        "template_id": "",
+        "args": {
+          "target": "closer"
+        },
+        "expect_ok": true,
+        "expect_action": null
+      },
+      {
+        "cid": "T17_19",
+        "template_id": "PHYS_FREE_FALL",
+        "args": {
+          "duration_ms": "invalid"
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T17_20",
+        "template_id": "BIO_MITOSIS",
+        "args": null,
+        "expect_ok": false,
+        "expect_action": null
+      }
+    ]
+  },
+  {
+    "id": "T18",
+    "name": "Backend Other Tools Routing",
+    "kind": "be_other_tools",
+    "cases": [
+      {
+        "cid": "T18_01",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "y = x^2 + 2x + 1",
+          "mode": "2D"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_02",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "sphere(r=5)",
+          "mode": "3D"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_03",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "sin(x) + cos(y)",
+          "mode": "2D"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_04",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "cube(x=3, y=4, z=5)",
+          "mode": "3D"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_05",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "H2 + O2 -> H2O",
+          "mode": "chem"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_06",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "matrix([[1,2],[3,4]])",
+          "mode": "math"
+        },
+        "expect_ok": true,
+        "expect_action": "VISUALIZE_TEXT"
+      },
+      {
+        "cid": "T18_07",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "",
+          "mode": "2D"
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T18_08",
+        "tool": "visualize_expression",
+        "args": {
+          "expression": "   ",
+          "mode": "3D"
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T18_09",
+        "tool": "ask_board",
+        "args": {
+          "question": "What is Archimedes principle?"
+        },
+        "expect_ok": true,
+        "expect_action": "ASK_BOARD"
+      },
+      {
+        "cid": "T18_10",
+        "tool": "ask_board",
+        "args": {
+          "question": "Explain photo-synthesis stages."
+        },
+        "expect_ok": true,
+        "expect_action": "ASK_BOARD"
+      },
+      {
+        "cid": "T18_11",
+        "tool": "ask_board",
+        "args": {
+          "question": "How does an electromagnet work?"
+        },
+        "expect_ok": true,
+        "expect_action": "ASK_BOARD"
+      },
+      {
+        "cid": "T18_12",
+        "tool": "ask_board",
+        "args": {
+          "question": "Calculate force on lever."
+        },
+        "expect_ok": true,
+        "expect_action": "ASK_BOARD"
+      },
+      {
+        "cid": "T18_13",
+        "tool": "ask_board",
+        "args": {
+          "question": ""
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T18_14",
+        "tool": "board_control",
+        "args": {
+          "action": "close_sim"
+        },
+        "expect_ok": true,
+        "expect_action": "BOARD_CONTROL"
+      },
+      {
+        "cid": "T18_15",
+        "tool": "board_control",
+        "args": {
+          "action": "toggle_3d"
+        },
+        "expect_ok": true,
+        "expect_action": "BOARD_CONTROL"
+      },
+      {
+        "cid": "T18_16",
+        "tool": "board_control",
+        "args": {
+          "action": "clear_board"
+        },
+        "expect_ok": true,
+        "expect_action": "BOARD_CONTROL"
+      },
+      {
+        "cid": "T18_17",
+        "tool": "board_control",
+        "args": {
+          "action": "undo"
+        },
+        "expect_ok": true,
+        "expect_action": "BOARD_CONTROL"
+      },
+      {
+        "cid": "T18_18",
+        "tool": "board_control",
+        "args": {
+          "action": "next_page"
+        },
+        "expect_ok": true,
+        "expect_action": "BOARD_CONTROL"
+      },
+      {
+        "cid": "T18_19",
+        "tool": "board_control",
+        "args": {
+          "action": "invalid_action"
+        },
+        "expect_ok": false,
+        "expect_action": null
+      },
+      {
+        "cid": "T18_20",
+        "tool": "board_control",
+        "args": {},
+        "expect_ok": false,
+        "expect_action": null
+      }
+    ]
+  },
+  {
+    "id": "T19",
+    "name": "Action-Only Silent Mode and PCM Hygiene",
+    "kind": "be_action_only_pcm",
+    "cases": [
+      {
+        "cid": "T19_01",
+        "subkind": "pcm",
+        "input": "",
+        "expect": true
+      },
+      {
+        "cid": "T19_02",
+        "subkind": "pcm",
+        "input": "\u0000",
+        "expect": true
+      },
+      {
+        "cid": "T19_03",
+        "subkind": "pcm",
+        "input": "\u0000\u0000",
+        "expect": true
+      },
+      {
+        "cid": "T19_04",
+        "subkind": "pcm",
+        "input": "\u0000\u0000\u0000",
+        "expect": true
+      },
+      {
+        "cid": "T19_05",
+        "subkind": "pcm",
+        "input": "\u0000\u0000\u0000\u0000",
+        "expect": true
+      },
+      {
+        "cid": "T19_06",
+        "subkind": "pcm",
+        "input": "\u0000\u0000\u0000\u0000\u0000",
+        "expect": false
+      },
+      {
+        "cid": "T19_07",
+        "subkind": "pcm",
+        "input": "audio_bytes_non_zero",
+        "expect": false
+      },
+      {
+        "cid": "T19_08",
+        "subkind": "pcm",
+        "input": "\u0000\u0001\u0000",
+        "expect": false
+      },
+      {
+        "cid": "T19_09",
+        "subkind": "pcm",
+        "input": "data_stream_abc",
+        "expect": false
+      },
+      {
+        "cid": "T19_10",
+        "subkind": "pcm",
+        "input": "\u0000\u0000\u0000\u0000\u0001",
+        "expect": false
+      },
+      {
+        "cid": "T19_11",
+        "subkind": "clean_params",
+        "input": true,
+        "expect": "true"
+      },
+      {
+        "cid": "T19_12",
+        "subkind": "clean_params",
+        "input": "test_string",
+        "expect": "test_string"
+      },
+      {
+        "cid": "T19_13",
+        "subkind": "clean_params",
+        "input": 42,
+        "expect": 42
+      },
+      {
+        "cid": "T19_14",
+        "subkind": "clean_params",
+        "input": 3.1415,
+        "expect": 3.1415
+      },
+      {
+        "cid": "T19_15",
+        "subkind": "clean_params",
+        "input": false,
+        "expect": "false"
+      },
+      {
+        "cid": "T19_16",
+        "subkind": "action_only",
+        "input": {
+          "tts": false,
+          "tool": "open_simulation"
+        },
+        "expect": "silent_execution"
+      },
+      {
+        "cid": "T19_17",
+        "subkind": "action_only",
+        "input": {
+          "tts": false,
+          "tool": "update_simulation_params"
+        },
+        "expect": "silent_execution"
+      },
+      {
+        "cid": "T19_18",
+        "subkind": "action_only",
+        "input": {
+          "vocabulary": [
+            "hình cầu",
+            "hình trụ",
+            "lăng trụ"
+          ]
+        },
+        "expect": "geometry_terms_loaded"
+      },
+      {
+        "cid": "T19_19",
+        "subkind": "action_only",
+        "input": {
+          "vocabulary": [
+            "Archimedes",
+            "đòn bẩy",
+            "áp suất"
+          ]
+        },
+        "expect": "physics_terms_loaded"
+      },
+      {
+        "cid": "T19_20",
+        "subkind": "action_only",
+        "input": {
+          "tts": false,
+          "mode": "action_only"
+        },
+        "expect": "silent_action_enforced"
+      }
+    ]
+  }
+]
