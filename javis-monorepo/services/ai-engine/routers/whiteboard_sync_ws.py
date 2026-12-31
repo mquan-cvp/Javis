@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from javis_pipeline.m2_gesture import detect_circle_gesture, detect_multistroke_circle_gesture
+from javis_pipeline.m2_gesture import detect_circle_gesture, detect_multistroke_circle_gesture, is_circumcircle_for_strokes
 from javis_pipeline.m3_extract import extract_roi_strokes
 from javis_pipeline.m6_decision import global_decision_engine
 from javis_pipeline.schemas import RawPoint, RawStroke
@@ -214,6 +214,10 @@ async def whiteboard_sync_endpoint(
                             remove_set = set(remove_ids)
                             candidate_strokes = [s for k, s in store.items() if k not in remove_set]
                             roi = extract_roi_strokes(gesture, candidate_strokes)
+                            # Phân biệt đường tròn ngoại tiếp tam giác/tứ giác vs vòng khoanh lasso:
+                            # Nếu có >= 3 đỉnh đa giác bên trong nằm sát chu vi đường tròn -> KHÔNG xóa làm lasso!
+                            if not roi.is_empty_region and is_circumcircle_for_strokes(gesture.polygon, roi.raw_strokes):
+                                continue
                             # Broadcast candidate gesture to Javis Board; Javis confirms enclosed strokes
                             # (including any strokes drawn directly on Javis) and removes all circle strokes!
                             if not roi.is_empty_region:
@@ -233,6 +237,7 @@ async def whiteboard_sync_endpoint(
                                 "gesture_confidence": gesture.gesture_confidence,
                                 "m2_latency_ms": gesture.latency_ms,
                                 "m3_latency_ms": roi.latency_ms,
+                                **({"aspectRatio": float(msg["aspectRatio"])} if msg.get("aspectRatio") is not None else {}),
                             }
                             if boards:
                                 await _broadcast(boards, json.dumps(gesture_evt))

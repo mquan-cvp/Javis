@@ -145,6 +145,75 @@ def _cumulative_turning_angle_deg(pts: List[Tuple[float, float]]) -> Tuple[float
     return math.degrees(signed), math.degrees(total_abs)
 
 
+def _count_sharp_polygon_corners(pts: List[Tuple[float, float]], w: float, h: float) -> Tuple[int, int]:
+    """
+    Phát hiện đa giác góc nhọn (tam giác, tứ giác, hình chữ nhật vẽ 1 nét liền) để KHÔNG nhận nhầm làm vòng khoanh lasso.
+    Trả về (vertex_count, sharp_corner_count) sau khi giản lược mạnh bằng RDP.
+    """
+    eps = max(0.010, min(w, h) * 0.055)
+    simp = rdp_simplify(pts, epsilon=eps)
+    # Bỏ điểm cuối nếu trùng/gần trùng điểm đầu để tạo vòng đỉnh khép kín
+    if len(simp) >= 2 and math.hypot(simp[-1][0] - simp[0][0], simp[-1][1] - simp[0][1]) <= max(0.02, eps * 2.5):
+        simp = simp[:-1]
+    n = len(simp)
+    if n < 3 or n > 4:
+        return n, 0
+    sharp = 0
+    for i in range(n):
+        p_prev = simp[(i - 1) % n]
+        p_cur = simp[i]
+        p_next = simp[(i + 1) % n]
+        v1x, v1y = p_cur[0] - p_prev[0], p_cur[1] - p_prev[1]
+        v2x, v2y = p_next[0] - p_cur[0], p_next[1] - p_cur[1]
+        l1 = math.hypot(v1x, v1y)
+        l2 = math.hypot(v2x, v2y)
+        if l1 < 1e-5 or l2 < 1e-5:
+            continue
+        cos_turn = max(-1.0, min(1.0, (v1x * v2x + v1y * v2y) / (l1 * l2)))
+        turn_deg = math.degrees(math.acos(cos_turn))
+        # Góc rẽ sắc >= 55° (tam giác đều rẽ 120°, hình vuông rẽ 90°, tam giác tù vẫn có 2 góc rẽ rất sắc)
+        if turn_deg >= 55.0:
+            sharp += 1
+    return n, sharp
+
+
+def is_circumcircle_for_strokes(
+    polygon: List[Tuple[float, float]],
+    inner_strokes: List[RawStroke],
+) -> bool:
+    """
+    Phân biệt đường tròn ngoại tiếp tam giác/tứ giác với vòng khoanh chọn lasso:
+    Nếu các nét dài bên trong có >= 3 đỉnh phân biệt nằm SÁT chu vi đường tròn
+    (|dist(v, center) - radius| <= 0.16 * radius) -> đây là đường tròn ngoại tiếp, KHÔNG được xóa làm lasso!
+    """
+    if len(polygon) < 6 or not inner_strokes:
+        return False
+    cx = sum(p[0] for p in polygon) / len(polygon)
+    cy = sum(p[1] for p in polygon) / len(polygon)
+    radii = [math.hypot(p[0] - cx, p[1] - cy) for p in polygon]
+    r = sum(radii) / len(radii)
+    if r < 0.03:
+        return False
+    # Chỉ xét các nét đủ dài (cạnh của tam giác/đa giác), bỏ qua chữ cái nhỏ A/B/C/O
+    rim_pts: List[Tuple[float, float]] = []
+    for st in inner_strokes:
+        if len(st.points) < 2:
+            continue
+        chord = math.hypot(st.points[-1].x - st.points[0].x, st.points[-1].y - st.points[0].y)
+        if chord < r * 0.45:
+            continue
+        for ep in (st.points[0], st.points[-1]):
+            d = math.hypot(ep.x - cx, ep.y - cy)
+            if abs(d - r) <= r * 0.16:
+                rim_pts.append((ep.x, ep.y))
+    # Gom các đầu mút trùng nhau (đỉnh chung của 2 cạnh) để đếm số đỉnh phân biệt
+    distinct: List[Tuple[float, float]] = []
+    for p in rim_pts:
+        if all(math.hypot(p[0] - q[0], p[1] - q[1]) > r * 0.20 for q in distinct):
+            distinct.append(p)
+    return len(distinct) >= 3
+
+
 def detect_circle_gesture(
     points: List[RawPoint],
     stroke_id: str = "",
@@ -248,8 +317,15 @@ def detect_circle_gesture(
     compactness = (4.0 * math.pi * area) / max(perimeter * perimeter, 1e-6)
 
     # 5. Multi-criteria evaluation
+    # Kiểm tra góc nhọn trên nét GỐC (chưa bị One Euro Filter làm tròn góc) để chặn 100% tam giác/tứ giác 1 nét kín!
+    raw_pts = [(p.x, p.y) for p in points]
+    n_corners, sharp_corners = _count_sharp_polygon_corners(raw_pts, w, h)
     if closure_ratio > max_closure_ratio:
         reason = "OPEN_STROKE"
+        ok = False
+    elif 3 <= n_corners <= 4 and sharp_corners >= 3:
+        # Đa giác góc nhọn (tam giác ABC, hình vuông/chữ nhật vẽ 1 nét kín) -> CẤM nhận nhầm là vòng khoanh lasso!
+        reason = "SHARP_POLYGON_NOT_LASSO"
         ok = False
     elif abs_signed < 205.0 or abs_signed > 540.0:
         # Reject non-loops (<205 deg) and multi-spin scribbles (>540 deg)

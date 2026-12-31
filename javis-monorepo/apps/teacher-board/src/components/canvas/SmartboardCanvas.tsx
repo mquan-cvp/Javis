@@ -63,6 +63,36 @@ import { RecapQrModal } from './RecapQrModal';
 
 /** sự kiện cửa sổ để thanh Menu (ngoài bảng) mở hộp "QR xem lại tiết" của bảng */
 export const OPEN_RECAP_QR = 'javis:open-recap-qr';
+
+export const WB_SAFE_TOP = 72;
+export const WB_SAFE_BOTTOM = 24;
+export const WB_SAFE_SIDE = 36;
+
+/**
+ * Chuyển tọa độ chuẩn hóa (0..1) từ Bảng trắng sang không gian 1200×675 của Bảng thông minh
+ * bằng tỉ lệ ĐỒNG NHẤT (uniform scale + letterbox căn giữa) kèm safe-area trên cùng (>= 72px)
+ * để hình tròn KHÔNG bao giờ bị ép dẹt thành elip và chữ A KHÔNG bị thanh "1 / 1" che khuất.
+ */
+export function mapWhiteboardPoint(nx: number, ny: number, srcAspect?: number): Point {
+  if (!srcAspect || !Number.isFinite(srcAspect) || srcAspect <= 0.1 || srcAspect >= 10) {
+    return { x: Number(nx) * 1200, y: Number(ny) * 675 };
+  }
+  const availW = 1200 - 2 * WB_SAFE_SIDE;
+  const availH = 675 - WB_SAFE_TOP - WB_SAFE_BOTTOM;
+  const dstAspect = availW / availH;
+  let drawW: number;
+  let drawH: number;
+  if (srcAspect < dstAspect) {
+    drawH = availH;
+    drawW = availH * srcAspect;
+  } else {
+    drawW = availW;
+    drawH = availW / srcAspect;
+  }
+  const ox = WB_SAFE_SIDE + (availW - drawW) * 0.5;
+  const oy = WB_SAFE_TOP + (availH - drawH) * 0.5;
+  return { x: ox + Number(nx) * drawW, y: oy + Number(ny) * drawH };
+}
 import { stashBoard, readStash, clearStash } from '../../utils/prePairStash';
 import { LessonLibraryPanel } from './LessonLibraryPanel';
 import { SimilarProblemsPanel } from './SimilarProblemsPanel';
@@ -626,6 +656,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
   const remoteVoiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRemoteUtteranceRef = useRef<{ key: string; at: number; fromInterim: boolean }>({ key: '', at: 0, fromInterim: false });
   const whiteboardSyncWsRef = useRef<WebSocket | null>(null);
+  const wbAspectRef = useRef<number | undefined>(undefined);
   const sketchMetricTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sketchMetricSeqRef = useRef(0);
   const wbMetricHandlerRef = useRef<{
@@ -674,6 +705,9 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(String(ev.data || ''));
+          if (typeof msg.aspectRatio === 'number' && Number.isFinite(msg.aspectRatio) && msg.aspectRatio > 0.1 && msg.aspectRatio < 10) {
+            wbAspectRef.current = msg.aspectRatio;
+          }
           if (msg.type === 'stroke_start' && typeof msg.id === 'string') {
             if (sketchMetricTimerRef.current) {
               clearTimeout(sketchMetricTimerRef.current);
@@ -681,9 +715,10 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             }
             sketchMetricSeqRef.current += 1;
             const sid = `wb-${msg.id}`;
+            const mapped = mapWhiteboardPoint(Number(msg.x), Number(msg.y), wbAspectRef.current);
             const pt = {
-              x: Number(msg.x) * 1200,
-              y: Number(msg.y) * 675,
+              x: mapped.x,
+              y: mapped.y,
               ...(typeof msg.p === 'number' ? { p: msg.p } : {}),
             };
             const nextStroke: Stroke = {
@@ -701,11 +736,14 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               sketchMetricTimerRef.current = null;
             }
             const sid = `wb-${msg.id}`;
-            const pts = msg.points.map((q: { x: number; y: number; p?: number }) => ({
-              x: Number(q.x) * 1200,
-              y: Number(q.y) * 675,
-              ...(typeof q.p === 'number' ? { p: q.p } : {}),
-            }));
+            const pts = msg.points.map((q: { x: number; y: number; p?: number }) => {
+              const mp = mapWhiteboardPoint(Number(q.x), Number(q.y), wbAspectRef.current);
+              return {
+                x: mp.x,
+                y: mp.y,
+                ...(typeof q.p === 'number' ? { p: q.p } : {}),
+              };
+            });
             if (pts.length === 0) return;
             const nextMove = strokesRef.current.map((s) =>
               s.id === sid ? { ...s, points: [...s.points, ...pts] } : s
@@ -893,10 +931,9 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
                 ? msg.remove_stroke_ids.map((id: unknown) => `wb-${String(id)}`)
                 : [`wb-${msg.remove_stroke_id}`];
             const removeSet = new Set(rawRemoveIds);
-            const polyBoard: Point[] = msg.polygon.map(([px, py]: [number, number]) => ({
-              x: Number(px) * 1200,
-              y: Number(py) * 675,
-            }));
+            const polyBoard: Point[] = msg.polygon.map(([px, py]: [number, number]) =>
+              mapWhiteboardPoint(Number(px), Number(py), wbAspectRef.current)
+            );
             const currentStrokes = strokesRef.current.filter((s) => !removeSet.has(s.id));
             const enclosed = filterEnclosedStrokes(currentStrokes, polyBoard);
 
@@ -3941,15 +3978,20 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               const bb = bboxOfStrokes(inkOnly);
               const vRes = solveScaledFromVisionAnalysis(analysis, bb);
               if (vRes?.ok && vRes.scene && vRes.origin) {
-                const dropIds = new Set(inkOnly.map((s) => s.id));
-                insertGeoFigure(vRes.scene, vRes.scene.parts.length - 1, vRes.scene.title, vRes.origin, dropIds, {
-                  fromInk: true,
-                  quiet: true,
-                  blank: true,
-                });
-                setPassiveBadge(null);
-                setPassiveScanningBBox(null);
-                return true;
+                const allFinite = Object.values(vRes.scene.pts).every((p) =>
+                  p.every((v) => Number.isFinite(v))
+                );
+                if (allFinite && Number.isFinite(vRes.origin.x) && Number.isFinite(vRes.origin.y)) {
+                  const dropIds = new Set(inkOnly.map((s) => s.id));
+                  insertGeoFigure(vRes.scene, vRes.scene.parts.length - 1, vRes.scene.title, vRes.origin, dropIds, {
+                    fromInk: true,
+                    quiet: true,
+                    blank: true,
+                  });
+                  setPassiveBadge(null);
+                  setPassiveScanningBBox(null);
+                  return true;
+                }
               }
               if (vRes && !vRes.ok && (vRes.error === 'VIOLATES_TRIANGLE_INEQUALITY' || vRes.error === 'INVALID_TRAPEZOID_SIDES')) {
                 return true;

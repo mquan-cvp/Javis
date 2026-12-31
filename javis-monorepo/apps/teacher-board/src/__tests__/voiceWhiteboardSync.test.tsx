@@ -1,7 +1,7 @@
 import React from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {act, cleanup, render, screen} from '@testing-library/react';
-import {SmartboardCanvas} from '../components/canvas/SmartboardCanvas';
+import {SmartboardCanvas, mapWhiteboardPoint} from '../components/canvas/SmartboardCanvas';
 import {voiceParamBus} from '../utils/voice/voiceParamBus';
 import {detectPreset} from '../utils/voice/speechGeneric';
 import {interpretSpeech} from '../utils/voice/speechModels';
@@ -313,6 +313,26 @@ describe('Bảng thông minh nhận lệnh giọng nói từ Bảng trắng qua 
     expect(merged?.scene).toBeTruthy();
     expect(merged?.scene.pts.D).toBeTruthy();
     expect(Object.keys(merged!.scene.pts).length).toBeGreaterThan(Object.keys(t!.scene.pts).length);
+  });
+
+  it('giữ nguyên tỉ lệ hình tròn khi gửi từ bảng trắng 600×900 sang bảng thông minh 1200×675 và chừa safe-area trên cùng >= 64px', () => {
+    const srcW = 600;
+    const srcH = 900;
+    const srcAspect = srcW / srcH;
+    const cx = 300;
+    const cy = 220;
+    const r = 120;
+    const pts = Array.from({length: 36}, (_, i) => {
+      const a = (2 * Math.PI * i) / 36;
+      return mapWhiteboardPoint((cx + Math.cos(a) * r) / srcW, (cy + Math.sin(a) * r) / srcH, srcAspect);
+    });
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const width = Math.max(...xs) - Math.min(...xs);
+    const height = Math.max(...ys) - Math.min(...ys);
+    const minY = Math.min(...ys);
+    expect(Math.abs(width - height) / width).toBeLessThan(0.02);
+    expect(minY).toBeGreaterThanOrEqual(64);
   });
 });
 

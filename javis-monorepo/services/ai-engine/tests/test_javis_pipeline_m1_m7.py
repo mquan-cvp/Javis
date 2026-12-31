@@ -313,3 +313,47 @@ def test_e2e_ws_circle_gesture_triggers_gesture_detected():
     assert gest_evts[0]["remove_stroke_id"] == "circ1"
     assert "ink1" in gest_evts[0]["enclosed_stroke_ids"]
     assert any(e.get("type") == "gesture_ack" and e.get("stroke_id") == "circ1" for e in writer_events)
+
+
+def test_m2_rejects_closed_triangle_abc_around_center_o():
+    """Tam giác ABC vẽ 1 nét kín bao quanh tâm O KHÔNG ĐƯỢC nhận nhầm làm vòng khoanh lasso."""
+    A = (0.50, 0.24)
+    B = (0.28, 0.72)
+    C = (0.72, 0.72)
+    pts = []
+    t = 0.0
+    for p0, p1 in ((A, B), (B, C), (C, A)):
+        for i in range(12):
+            u = i / 12.0
+            pts.append(RawPoint(x=p0[0] + (p1[0] - p0[0]) * u, y=p0[1] + (p1[1] - p0[1]) * u, t=t))
+            t += 16.0
+    pts.append(RawPoint(x=A[0], y=A[1], t=t))
+    res = detect_circle_gesture(pts, stroke_id="tri-abc")
+    assert res.is_circle_gesture is False
+    assert res.reason == "SHARP_POLYGON_NOT_LASSO"
+
+
+def test_m2_circumcircle_passing_through_triangle_vertices_not_lasso():
+    """Đường tròn ngoại tiếp đi qua 3 đỉnh tam giác ABC KHÔNG ĐƯỢC xóa nhầm làm vòng khoanh lasso."""
+    from javis_pipeline.m2_gesture import is_circumcircle_for_strokes
+    import math
+    cx, cy, r = 0.50, 0.50, 0.22
+    poly = [(cx + math.cos(2 * math.pi * i / 36) * r, cy + math.sin(2 * math.pi * i / 36) * r) for i in range(36)]
+    angs = [math.radians(-90), math.radians(150), math.radians(30)]
+    verts = [(cx + math.cos(a) * r, cy + math.sin(a) * r) for a in angs]
+    tri_strokes = [
+        RawStroke(
+            id=f"e{i}",
+            points=[
+                RawPoint(x=verts[i][0], y=verts[i][1], t=0),
+                RawPoint(x=verts[(i + 1) % 3][0], y=verts[(i + 1) % 3][1], t=30),
+            ],
+        )
+        for i in range(3)
+    ]
+    assert is_circumcircle_for_strokes(poly, tri_strokes) is True
+
+    # Vòng khoanh thật nằm rộng bên ngoài (đỉnh tam giác ở xa bên trong chu vi) -> KHÔNG phải đường tròn ngoại tiếp
+    big_r = 0.34
+    big_poly = [(cx + math.cos(2 * math.pi * i / 36) * big_r, cy + math.sin(2 * math.pi * i / 36) * big_r) for i in range(36)]
+    assert is_circumcircle_for_strokes(big_poly, tri_strokes) is False

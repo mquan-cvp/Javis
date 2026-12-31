@@ -1486,7 +1486,8 @@
       const pt = { x: n.x, y: n.y, t: Math.round(performance.now()), p: typeof e.pressure === 'number' ? Number(e.pressure.toFixed(3)) : undefined };
       activeStroke = { id: sid, points: [pt], createdAt: performance.now() };
       strokes.push(activeStroke);
-      sendSync({ type: 'stroke_start', id: sid, x: pt.x, y: pt.y, t: pt.t, p: pt.p, color: PEN_COLOR, width: PEN_WIDTH });
+      const aspectRatio = Number((viewW / Math.max(viewH, 1)).toFixed(4));
+      sendSync({ type: 'stroke_start', id: sid, x: pt.x, y: pt.y, t: pt.t, p: pt.p, color: PEN_COLOR, width: PEN_WIDTH, aspectRatio });
     }
 
     function onPointerMove(e) {
@@ -1540,7 +1541,7 @@
           eraseByCircle(batch, rNorm);
           sendSync({ type: 'erase', points: batch, r: rNorm });
         } else if (activeStroke) {
-          sendSync({ type: 'stroke_move', id: activeStroke.id, points: batch });
+          sendSync({ type: 'stroke_move', id: activeStroke.id, points: batch, aspectRatio: Number((viewW / Math.max(viewH, 1)).toFixed(4)) });
         }
       }
     }
@@ -1569,7 +1570,7 @@
         if (w >= 4 && h >= 4) {
           const n0 = normCoord(x0, y0), n1 = normCoord(x0 + w, y0 + h);
           eraseByRect(n0.x, n0.y, n1.x, n1.y);
-          sendSync({ type: 'erase_region', x0: n0.x, y0: n0.y, x1: n1.x, y1: n1.y });
+          sendSync({ type: 'erase_region', x0: n0.x, y0: n0.y, x1: n1.x, y1: n1.y, aspectRatio: Number((viewW / Math.max(viewH, 1)).toFixed(4)) });
         }
         regionStart = null; regionCurrent = null;
         return;
@@ -1611,7 +1612,7 @@
         return;
       }
 
-      sendSync({ type: 'stroke_end', id: finished.id });
+      sendSync({ type: 'stroke_end', id: finished.id, aspectRatio: Number((viewW / Math.max(viewH, 1)).toFixed(4)) });
       scheduleRecognition();
     }
 
