@@ -93,12 +93,12 @@ def extract_roi_strokes(
     else:
         roi_bbox = gesture.bbox
 
-    # Slightly expand bbox by 1.5% for dot accents/subscripts near circle edge
+    # Slightly expand bbox by 3.5% for dot accents/subscripts/vertex labels near circle edge or One Euro Filter lag
     pad_box = BBox(
-        x0=max(0.0, roi_bbox.x0 - 0.015),
-        y0=max(0.0, roi_bbox.y0 - 0.015),
-        x1=min(1.0, roi_bbox.x1 + 0.015),
-        y1=min(1.0, roi_bbox.y1 + 0.015),
+        x0=max(0.0, roi_bbox.x0 - 0.035),
+        y0=max(0.0, roi_bbox.y0 - 0.035),
+        x1=min(1.0, roi_bbox.x1 + 0.035),
+        y1=min(1.0, roi_bbox.y1 + 0.035),
     )
 
     enclosed: List[RawStroke] = []
@@ -116,10 +116,11 @@ def extract_roi_strokes(
         inside_pts = sum(1 for pt in st.points if point_in_polygon(pt.x, pt.y, mapped_poly))
         pt_ratio = inside_pts / len(st.points)
 
-        # Criterion 2: Bounding box overlap >= 45% (handles very short strokes/dots)
+        # Criterion 2: Bounding box overlap >= 45% (or >= 30% for short glyph strokes near rim/open gap)
         ov_ratio = _bbox_overlap_ratio(sbox, pad_box)
+        ov_thresh = 0.30 if len(st.points) <= 6 else 0.45
 
-        if pt_ratio >= 0.30 or ov_ratio >= 0.45:
+        if pt_ratio >= 0.30 or ov_ratio >= ov_thresh:
             enclosed.append(st)
             enclosed_ids.append(st.id)
 

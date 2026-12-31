@@ -207,7 +207,21 @@ def classify_roi_content(roi: ROIExtractionResult) -> ContentClassificationResul
             latency_ms=round((time.perf_counter() - t0) * 1000, 3),
         )
 
-    # 5. Biology illustrations / concepts
+    # 5. Geometry text problems (kiểm trước Sinh học để "tam giác ... vuông tại A" không bị khớp nhầm từ "tai" = cái tai!)
+    geo_kw_hits = _count_kw(folded, _GEO_KEYWORDS)
+    if geo_kw_hits >= 1:
+        return ContentClassificationResult(
+            trace_id=roi.trace_id,
+            content_category="GEOMETRY",
+            subject_candidates=["MATH"],
+            extracted_latex=raw_latex,
+            extracted_text=raw_text or raw_latex,
+            classification_confidence=round(min(0.91, 0.76 + 0.07 * geo_kw_hits), 3),
+            disambiguation_note="Khớp đối tượng Hình học 2D/3D.",
+            latency_ms=round((time.perf_counter() - t0) * 1000, 3),
+        )
+
+    # 6. Biology illustrations / concepts
     bio_kw_hits = _count_kw(folded, _BIO_KEYWORDS)
     if bio_kw_hits >= 1:
         return ContentClassificationResult(
@@ -248,21 +262,7 @@ def classify_roi_content(roi: ROIExtractionResult) -> ContentClassificationResul
             latency_ms=round((time.perf_counter() - t0) * 1000, 3),
         )
 
-    # 8. Geometry text problems
-    geo_kw_hits = _count_kw(folded, _GEO_KEYWORDS)
-    if geo_kw_hits >= 1:
-        return ContentClassificationResult(
-            trace_id=roi.trace_id,
-            content_category="GEOMETRY",
-            subject_candidates=["MATH"],
-            extracted_latex=raw_latex,
-            extracted_text=raw_text or raw_latex,
-            classification_confidence=round(min(0.91, 0.76 + 0.07 * geo_kw_hits), 3),
-            disambiguation_note="Khớp đối tượng Hình học 2D/3D.",
-            latency_ms=round((time.perf_counter() - t0) * 1000, 3),
-        )
-
-    # 9. General Math formulas (including simple arithmetic so M5-Part1 can judge suitability!)
+    # 8. General Math formulas (including simple arithmetic so M5-Part1 can judge suitability!)
     math_kw_hits = _count_kw(folded, _MATH_KEYWORDS)
     has_math_ops = bool(re.search(r"[=+\-*/^√∫∑<>≤≥]", combined))
     if _MATH_FUNC_RE.search(combined) or math_kw_hits >= 1 or (has_math_ops and re.search(r"\d", combined)):
