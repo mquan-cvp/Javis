@@ -8,6 +8,14 @@ import { routeLocally, substanceBlueprint, chemBlueprint, matchStemModel, makeSo
 import { matchChemEquation } from '../../utils/chemBalanceBlueprint';
 import { sketchFigure, placeOnInk, hasDashedLine } from '../../utils/sketchFigure';
 import { beautifyGeometryStrokes } from '../../utils/beautifyGeometry';
+import {
+  analyzeSketchWithDimensions,
+  applySketchLengthUpdateToScene,
+  collectSketchWithNearbyLabels,
+  groupLooseLabelStrokes,
+  parseSketchLengthText,
+  resolveScaledSketchFromInk,
+} from '../../utils/sketchMetricScale';
 import { detectSolidSketch, detectPlaneShapeFromStrokes, frameStrokes, looksLikeHandwriting, recentSession, GEO_LIVE_IDLE_MS, GEO_LIVE_MIN_SIZE, detectCircleSketch, detectRoundSketch, ellipseStrokePoints, isShapeToolStroke, arrowStrokePoints, circleStrokePoints, recentShapeCluster, squareStrokePoints, triangleStrokePoints, type SketchWireGraph } from '../../utils/sketchSolid';
 import { buildSketchWire } from '../../utils/sketchWire';
 import { shapeFromBlueprint, solidWire, planeStats, VERTEX_LABELS } from '../../utils/inlineShape';
@@ -615,6 +623,12 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
   const remoteVoiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRemoteUtteranceRef = useRef<{ key: string; at: number; fromInterim: boolean }>({ key: '', at: 0, fromInterim: false });
   const whiteboardSyncWsRef = useRef<WebSocket | null>(null);
+  const sketchMetricTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sketchMetricSeqRef = useRef(0);
+  const wbMetricHandlerRef = useRef<{
+    tryAutoScaleFromWhiteboard: () => Promise<boolean>;
+    tryScaleEnclosedSketch: (inkOnly: Stroke[]) => Promise<boolean>;
+  } | null>(null);
   const voiceSyncRef = useRef<{
     showNotice: (text: string | null, ms?: number) => void;
     openSim: (templateId: string, params?: Record<string, unknown>, noticeText?: string) => void;
@@ -658,6 +672,11 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         try {
           const msg = JSON.parse(String(ev.data || ''));
           if (msg.type === 'stroke_start' && typeof msg.id === 'string') {
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
+            sketchMetricSeqRef.current += 1;
             const sid = `wb-${msg.id}`;
             const pt = {
               x: Number(msg.x) * 1200,
@@ -670,8 +689,14 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               color: typeof msg.color === 'string' ? msg.color : '#111827',
               width: typeof msg.width === 'number' ? msg.width : 3,
             };
-            setStrokes((prev) => [...prev.filter((s) => s.id !== sid), nextStroke]);
+            const nextStart = [...strokesRef.current.filter((s) => s.id !== sid), nextStroke];
+            strokesRef.current = nextStart;
+            setStrokes(nextStart);
           } else if (msg.type === 'stroke_move' && typeof msg.id === 'string' && Array.isArray(msg.points)) {
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
             const sid = `wb-${msg.id}`;
             const pts = msg.points.map((q: { x: number; y: number; p?: number }) => ({
               x: Number(q.x) * 1200,
@@ -679,19 +704,37 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               ...(typeof q.p === 'number' ? { p: q.p } : {}),
             }));
             if (pts.length === 0) return;
-            setStrokes((prev) =>
-              prev.map((s) => (s.id === sid ? { ...s, points: [...s.points, ...pts] } : s))
+            const nextMove = strokesRef.current.map((s) =>
+              s.id === sid ? { ...s, points: [...s.points, ...pts] } : s
             );
+            strokesRef.current = nextMove;
+            setStrokes(nextMove);
+          } else if (msg.type === 'stroke_end') {
+            // Tự động nhận diện hình vẽ phác tượng trưng có ghi độ dài dưới/bên cạnh cạnh → dựng lại đúng tỉ lệ thật
+            if (sketchMetricTimerRef.current) clearTimeout(sketchMetricTimerRef.current);
+            sketchMetricTimerRef.current = setTimeout(() => {
+              sketchMetricTimerRef.current = null;
+              if (!disposed) void wbMetricHandlerRef.current?.tryAutoScaleFromWhiteboard();
+            }, 900);
           } else if (msg.type === 'erase' && Array.isArray(msg.points)) {
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
+            sketchMetricSeqRef.current += 1;
             const r = Math.max(8, Number(msg.r || 0.015) * 1200);
-            setStrokes((prev) => {
-              let next = prev;
-              for (const q of msg.points as { x: number; y: number }[]) {
-                next = eraseInZone(next, { x: Number(q.x) * 1200, y: Number(q.y) * 675, r }, false);
-              }
-              return next;
-            });
+            let nextErased = strokesRef.current;
+            for (const q of msg.points as { x: number; y: number }[]) {
+              nextErased = eraseInZone(nextErased, { x: Number(q.x) * 1200, y: Number(q.y) * 675, r }, false);
+            }
+            strokesRef.current = nextErased;
+            setStrokes(nextErased);
           } else if (msg.type === 'erase_region') {
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
+            sketchMetricSeqRef.current += 1;
             const rx0 = Math.min(Number(msg.x0 || 0), Number(msg.x1 || 0)) * 1200;
             const ry0 = Math.min(Number(msg.y0 || 0), Number(msg.y1 || 0)) * 675;
             const rx1 = Math.max(Number(msg.x0 || 0), Number(msg.x1 || 0)) * 1200;
@@ -756,6 +799,12 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             }
           } else if (msg.type === 'BOARD_ACTION') {
             if (msg.action === 'CLEAR_ALL') {
+              if (sketchMetricTimerRef.current) {
+                clearTimeout(sketchMetricTimerRef.current);
+                sketchMetricTimerRef.current = null;
+              }
+              sketchMetricSeqRef.current += 1;
+              strokesRef.current = [];
               setStrokes([]);
               setPassiveBadge(null);
               setPassiveScanningBBox(null);
@@ -779,6 +828,12 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               );
             }
           } else if (msg.type === 'clear_board') {
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
+            sketchMetricSeqRef.current += 1;
+            strokesRef.current = [];
             setStrokes([]);
             setPassiveBadge(null);
             setPassiveScanningBBox(null);
@@ -861,10 +916,32 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             }
 
             // Có nội dung bên trong → xóa toàn bộ nét khoanh tròn (1 hoặc 2 nét cung) khỏi bảng Javis!
+            if (sketchMetricTimerRef.current) {
+              clearTimeout(sketchMetricTimerRef.current);
+              sketchMetricTimerRef.current = null;
+            }
             setStrokes((prev) => prev.filter((s) => !removeSet.has(s.id)));
 
-            // Trích xuất nhanh cục bộ: ƯU TIÊN NẮN HÌNH HỌC SẮC NÉT TẠI CHỖ (< 20ms), KHÔNG tự bịa điểm A/B/O!
+            // Trích xuất nhanh cục bộ:
+            // 1) Nếu là hình phác có ghi nhãn độ dài bên cạnh các cạnh → dựng lại ĐÚNG TỈ LỆ THẬT!
+            // 2) Nếu là hình trơn không có số đo → nắn sắc nét tại chỗ (< 20ms), KHÔNG tự bịa điểm A/B/O!
             if (inkOnly.length > 0 && !looksLikeHandwriting(inkOnly)) {
+              if (analyzeSketchWithDimensions(inkOnly)) {
+                void (async () => {
+                  const scaled = await wbMetricHandlerRef.current?.tryScaleEnclosedSketch(inkOnly);
+                  if (disposed || scaled) return;
+                  const beautified = beautifyGeometryStrokes(inkOnly);
+                  if (beautified) {
+                    setStrokes((prev) => [
+                      ...prev.filter((s) => !beautified.replaceIds.has(s.id)),
+                      ...beautified.strokes,
+                    ]);
+                    setPassiveBadge(null);
+                    setPassiveScanningBBox(null);
+                  }
+                })();
+                return;
+              }
               const beautified = beautifyGeometryStrokes(inkOnly);
               if (beautified) {
                 setStrokes((prev) => [
@@ -873,7 +950,6 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
                 ]);
                 setPassiveBadge(null);
                 setPassiveScanningBBox(null);
-                voiceSyncRef.current?.showNotice(`Đã nắn sắc nét: ${beautified.label}`, 2500);
                 return;
               }
               const shapeFrame = frameStrokes(inkOnly);
@@ -1013,6 +1089,10 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     return () => {
       disposed = true;
       if (retryTimer) clearTimeout(retryTimer);
+      if (sketchMetricTimerRef.current) {
+        clearTimeout(sketchMetricTimerRef.current);
+        sketchMetricTimerRef.current = null;
+      }
       try {
         ws?.close();
       } catch {
@@ -3664,6 +3744,154 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       voiceParamBus.publish(templateId, out);
     }
     return out;
+  };
+
+  const ocrSketchLengthCluster = async (clusterStrokes: Stroke[]): Promise<string | null> => {
+    // 1) Thử bộ nhận diện chữ viết tay cục bộ (< 15ms, offline)
+    try {
+      const local = recognizeLocal(clusterStrokes);
+      for (const line of local.lines) {
+        const cands = [line.text, line.latex, ...(line.alternatives ?? []).map((a) => a.text)];
+        for (const c of cands) {
+          if (c && parseSketchLengthText(c)) return c;
+        }
+      }
+    } catch {
+      /* fallback sang AI Vision bên dưới */
+    }
+    // 2) Fallback Gemini/OpenRouter Vision với gợi ý ngắn chuyên cho độ dài hình học
+    try {
+      const aiRes = await recognizeWithAi(clusterStrokes, {
+        hint: 'độ dài cạnh hình học: một số kèm đơn vị độ dài (mm, cm, dm, m, dam, hm, km), có thể có R= hoặc d=',
+        timeoutMs: 6000,
+      });
+      if (aiRes && aiRes.lines.length > 0) {
+        for (const line of aiRes.lines) {
+          if (line.text && parseSketchLengthText(line.text)) return line.text;
+          if (line.latex && parseSketchLengthText(line.latex)) return line.latex;
+        }
+        const joined = aiRes.lines.map((l) => l.text).join(' ').trim();
+        if (joined && parseSketchLengthText(joined)) return joined;
+      }
+    } catch {
+      /* offline hoặc không cấu hình khóa AI */
+    }
+    return null;
+  };
+
+  wbMetricHandlerRef.current = {
+    tryAutoScaleFromWhiteboard: async () => {
+      const seq = sketchMetricSeqRef.current;
+      const curStrokes = strokesRef.current;
+      const wbInk = sourceStrokes(curStrokes).filter((s) => s.id.startsWith('wb-'));
+      if (wbInk.length === 0) return false;
+
+      // Nhánh A: Kiểm tra nếu các nét wb-* mới vẽ là nhãn độ dài viết thêm sát 1 hình GeoScene 2D đã dựng
+      const geoFigs = curStrokes.filter((q) => q.shape?.geo?.scene.dim === 2 && q.typeset).reverse();
+      if (geoFigs.length > 0) {
+        const smallInk = wbInk.filter((s) => {
+          const b = bboxOfStrokes([s]);
+          return Math.max(b.x1 - b.x0, b.y1 - b.y0) < 110;
+        });
+        if (smallInk.length > 0) {
+          for (const fig of geoFigs) {
+            const g = fig.shape!.geo!;
+            const fx0 = fig.points[0].x - 115;
+            const fy0 = fig.points[0].y - 115;
+            const fx1 = fig.points[0].x + fig.typeset!.w + 115;
+            const fy1 = fig.points[0].y + fig.typeset!.h + 115;
+            const near = smallInk.filter((s) => {
+              const b = bboxOfStrokes([s]);
+              const cx = (b.x0 + b.x1) * 0.5;
+              const cy = (b.y0 + b.y1) * 0.5;
+              return cx >= fx0 && cx <= fx1 && cy >= fy0 && cy <= fy1;
+            });
+            if (near.length === 0) continue;
+            const clusters = groupLooseLabelStrokes(near);
+            let curScene = g.scene;
+            let curUpTo = g.upTo;
+            let curOrigin = g.origin;
+            const dropIds = new Set<string>();
+            for (const cl of clusters) {
+              const rawText = await ocrSketchLengthCluster(cl.strokes);
+              if (sketchMetricSeqRef.current !== seq) return false;
+              if (!rawText) continue;
+              const updated = applySketchLengthUpdateToScene(curScene, curUpTo, curOrigin, cl.center, rawText);
+              if (updated?.ok && updated.scene && updated.origin) {
+                curScene = updated.scene;
+                curUpTo = curScene.parts.length - 1;
+                curOrigin = updated.origin;
+                for (const st of cl.strokes) dropIds.add(st.id);
+              }
+            }
+            if (dropIds.size > 0) {
+              const nextScene = curScene;
+              const nextUpTo = curUpTo;
+              const nextOrigin = curOrigin;
+              const L = layoutGeo(nextScene, nextUpTo, nextOrigin);
+              saveToUndo();
+              setStrokes((prev) => {
+                const next = prev
+                  .filter((q) => !dropIds.has(q.id))
+                  .map((q) =>
+                    q.id === fig.id
+                      ? {
+                          ...q,
+                          points: [{ x: L.ax, y: L.ay }],
+                          typeset: { ...q.typeset!, text: nextScene.title, w: L.w, h: L.h },
+                          shape: {
+                            ...q.shape!,
+                            title: nextScene.title,
+                            sketch: L.sketch,
+                            geo: { ...g, scene: nextScene, upTo: nextUpTo, origin: nextOrigin },
+                          },
+                        }
+                      : q
+                  );
+                strokesRef.current = next;
+                return next;
+              });
+              return true;
+            }
+          }
+        }
+      }
+
+      // Nhánh B: Hình phác tượng trưng mới vẽ + chữ độ dài viết dưới/bên cạnh các cạnh
+      const cluster = collectSketchWithNearbyLabels(wbInk);
+      if (cluster.length < 2) return false;
+      const res = await resolveScaledSketchFromInk(cluster, ocrSketchLengthCluster, { showLabels: false });
+      if (sketchMetricSeqRef.current !== seq) return false;
+      if (res?.ok && res.scene && res.origin) {
+        insertGeoFigure(res.scene, res.scene.parts.length - 1, res.scene.title, res.origin, res.replaceIds, {
+          fromInk: true,
+          quiet: true,
+          blank: true,
+        });
+        setPassiveBadge(null);
+        setPassiveScanningBBox(null);
+        return true;
+      }
+      return false;
+    },
+    tryScaleEnclosedSketch: async (inkOnly: Stroke[]) => {
+      const res = await resolveScaledSketchFromInk(inkOnly, ocrSketchLengthCluster, { showLabels: false });
+      if (res?.ok && res.scene && res.origin) {
+        insertGeoFigure(res.scene, res.scene.parts.length - 1, res.scene.title, res.origin, res.replaceIds, {
+          fromInk: true,
+          quiet: true,
+          blank: true,
+        });
+        setPassiveBadge(null);
+        setPassiveScanningBBox(null);
+        return true;
+      }
+      // Nếu phát hiện vi phạm bất đẳng thức hình học (không hợp lệ) → chặn không cho rơi về beautify méo
+      if (res && !res.ok && (res.error === 'VIOLATES_TRIANGLE_INEQUALITY' || res.error === 'INVALID_TRAPEZOID_SIDES')) {
+        return true;
+      }
+      return false;
+    },
   };
 
   voiceSyncRef.current = {
