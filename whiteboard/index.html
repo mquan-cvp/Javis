@@ -878,11 +878,15 @@
     }
 
     function tryCoil(s, asp) {
-      if (s.points.length < 18) return null;
+      if (s.points.length < 24) return null;
       const iso = s.points.map((p) => toIso(p, asp));
       const bIso = computeBounds(iso);
+      const major = Math.max(bIso.w, bIso.h);
+      const minor = Math.max(Math.min(bIso.w, bIso.h), 1e-6);
       const diag = Math.hypot(bIso.w, bIso.h);
-      if (diag < 0.08 || pathLen(iso) / diag < 2.4) return null;
+      // Chặn nhận nhầm chữ cái đơn (như chữ "B", số "8", chữ "g") thành cuộn dây cảm ứng từ:
+      // Cuộn dây thật luôn dài hơn (major/minor >= 1.35), lớn hơn (major >= 0.16) và có nhiều vòng (>= 3 giao điểm).
+      if (diag < 0.16 || major < 0.15 || major / minor < 1.3 || pathLen(iso) / diag < 2.8) return null;
       const horiz = bIso.w >= bIso.h;
       const sp = resample(iso, 90);
       let priRev = 0, secRev = 0, lp = 0, ls = 0, fwd = 0, bwd = 0;
@@ -897,12 +901,12 @@
       }
       const backtrack = (fwd + bwd) > 1e-6 ? bwd / (fwd + bwd) : 0;
       const selfInt = countSelfIntersections(resample(iso, 56));
-      if (!(selfInt >= 2 && secRev >= 4) && !(priRev >= 5 && secRev >= 5 && backtrack >= 0.16)) return null;
+      if (!(selfInt >= 3 && secRev >= 6) && !(priRev >= 7 && secRev >= 7 && backtrack >= 0.2)) return null;
       const b = computeBounds(s.points);
       const turns = clamp(Math.round(Math.max(selfInt + 1, secRev / 2)), 4, 9);
       return {
         entity: { id: makeEid('COIL'), type: 'COIL', bounds: b, center: boundsCenter(b), properties: { turns, orientation: horiz ? 'horizontal' : 'vertical' } },
-        ids: [s.id], conf: selfInt >= 2 ? 0.94 : 0.86,
+        ids: [s.id], conf: selfInt >= 3 ? 0.94 : 0.86,
       };
     }
 
