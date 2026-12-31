@@ -533,6 +533,9 @@ GEOMETRY_SKETCH_PROMPT = (
     '    {"from": 0, "to": 2, "length": 3, "unit": ""},\n'
     '    {"from": 1, "to": 2, "length": null, "unit": ""}\n'
     "  ],\n"
+    '  "constructions": [\n'
+    '    {"kind": "altitude", "from": 2, "to_from": 0, "to_to": 1, "label": "H"}\n'
+    '  ],\n'
     '  "circle": null\n'
     "}\n"
     "Quy tắc BẮT BUỘC:\n"
@@ -542,6 +545,11 @@ GEOMETRY_SKETCH_PROMPT = (
     '- "edges": liệt kê các cạnh nối (from, to) theo chỉ số trong vertices. "length" là số dương nếu cạnh đó có ghi số đo (ví dụ 3, 4, 5, 2.5), còn không ghi thì null. '
     '"unit" là một trong "", "mm", "cm", "dm", "m", "dam", "hm", "km" (để "" nếu giáo viên chỉ viết số trần không kèm đơn vị).\n'
     '- CẨN THẬN: chữ "B" ở góc đỉnh KHÔNG phải số "8"; chữ "O" ở tâm/đỉnh KHÔNG phải số "0"; chữ "C", "A", "B" chạm nhẹ vào góc vẫn là nhãn đỉnh!\n'
+    '- "constructions": liệt kê đường phụ vẽ BÊN TRONG hình (nếu không có thì để []):\n'
+    '  * Đường cao (có ký hiệu góc vuông hoặc thẳng góc xuống cạnh đối): {"kind": "altitude", "from": chỉ_số_đỉnh, "to_from": đỉnh_đầu_cạnh, "to_to": đỉnh_cuối_cạnh, "label": "H hoặc \\"\\""}.\n'
+    '  * Trung tuyến (có vạch bằng nhau hoặc cắt giữa cạnh): {"kind": "median", "from": chỉ_số_đỉnh, "to_from": đỉnh_đầu_cạnh, "to_to": đỉnh_cuối_cạnh, "label": "M hoặc \\"\\""}.\n'
+    '  * Đường chéo / đoạn nối 2 đỉnh: {"kind": "segment", "from": chỉ_số_đỉnh_1, "to_from": chỉ_số_đỉnh_2, "to_to": chỉ_số_đỉnh_2, "label": ""}.\n'
+    '  * CHỈ điền "label" (ví dụ "H", "M") khi giáo viên thực sự viết chữ đó ở chân đường phụ.\n'
     '- Nếu là đường tròn: để vertices=[], edges=[], và điền "circle": {"center_label": "O hoặc \"\"", "radius": số dương hoặc null, "diameter": số dương hoặc null, "unit": ""}.\n'
     "Chỉ trả JSON thuần, không giải thích."
 )
@@ -645,11 +653,33 @@ def parse_geometry_sketch_json(raw: str) -> Optional[Dict[str, Any]]:
             unit = ""
         edges.append({"from": u, "to": v, "length": length_val, "unit": unit})
 
+    constructions_in = data.get("constructions") if isinstance(data.get("constructions"), list) else []
+    constructions: List[Dict[str, Any]] = []
+    for item in constructions_in:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("kind") or "").strip().lower()
+        if kind not in {"altitude", "median", "segment"}:
+            continue
+        try:
+            fi = int(item.get("from", -1))
+            t1 = int(item.get("to_from", -1))
+            t2 = int(item.get("to_to", t1))
+        except (TypeError, ValueError):
+            continue
+        if not (0 <= fi < n_v and 0 <= t1 < n_v and 0 <= t2 < n_v):
+            continue
+        clbl = str(item.get("label") or "").strip().replace("’", "'").replace("′", "'")
+        if not re.match(r"^[A-Z]'?$", clbl):
+            clbl = ""
+        constructions.append({"kind": kind, "from": fi, "to_from": t1, "to_to": t2, "label": clbl})
+
     return {
         "is_geometry": True,
         "shape": shape,
         "vertices": vertices,
         "edges": edges,
+        "constructions": constructions,
         "circle": None,
     }
 

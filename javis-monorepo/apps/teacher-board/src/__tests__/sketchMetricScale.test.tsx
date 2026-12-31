@@ -1233,5 +1233,45 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
     const edgesPx = measureRenderedEdgesPx(res!.scene!, res!.origin!);
     expect(Math.abs(edgesPx.get('AB')! / edgesPx.get('BC')! - 4.0)).toBeLessThan(1e-2);
   });
+
+  it('6.10: đúng ảnh chụp thật — tam giác ABC kèm đường cao AH ⊥ BC có nhãn H -> dựng đủ A, B, C, H và AH vuông góc BC', () => {
+    const res = solveScaledFromVisionAnalysis(
+      {
+        is_geometry: true,
+        shape: 'triangle',
+        vertices: [
+          {label: 'B', x: 0.2, y: 0.78},
+          {label: 'C', x: 0.82, y: 0.78},
+          {label: 'A', x: 0.45, y: 0.2},
+        ],
+        edges: [
+          {from: 0, to: 1, length: null, unit: ''},
+          {from: 1, to: 2, length: null, unit: ''},
+          {from: 2, to: 0, length: null, unit: ''},
+        ],
+        constructions: [
+          {kind: 'altitude', from: 2, to_from: 0, to_to: 1, label: 'H'},
+        ],
+        circle: null,
+      },
+      {x0: 220, y0: 140, x1: 660, y1: 500}
+    );
+
+    expect(res?.ok).toBe(true);
+    const sc = res!.scene!;
+    const fig = renderScene(sc);
+    for (const lbl of ['A', 'B', 'C', 'H']) {
+      expect(fig.labels).toContain(lbl);
+    }
+    expect(sc.aux.length).toBe(1);
+    const A = sc.pts['A'];
+    const B = sc.pts['B'];
+    const C = sc.pts['C'];
+    const H = sc.pts['H'];
+    const u = {x: A[0] - H[0], y: A[1] - H[1]};
+    const v = {x: C[0] - B[0], y: C[1] - B[1]};
+    const dot = (u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y));
+    expect(Math.abs(dot)).toBeLessThan(1e-3);
+  });
 });
 

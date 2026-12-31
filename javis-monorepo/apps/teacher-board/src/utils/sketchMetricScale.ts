@@ -17,7 +17,7 @@ import {
   type GeoScene,
   type MetricUnit,
 } from './geometryProblem';
-import {layoutGeo} from './geoTools';
+import {addFoot, addPointOnSegment, addSegment, layoutGeo} from './geoTools';
 import {
   buildGraph,
   detectCircleSketch,
@@ -1643,12 +1643,97 @@ export async function resolveScaledSketchFromInk(
 
 // ------------------------------------------------------------------ 5. Phân tích 1-Call từ Gemini Vision JSON
 
+export interface VisionGeometryConstruction {
+  kind: 'altitude' | 'median' | 'segment';
+  from: number;
+  to_from: number;
+  to_to: number;
+  label: string;
+}
+
 export interface VisionGeometrySketchAnalysis {
   is_geometry: boolean;
   shape?: SketchShapeFamily;
   vertices?: {label: string; x: number; y: number}[];
   edges?: {from: number; to: number; length: number | null; unit: string}[];
+  constructions?: VisionGeometryConstruction[];
   circle?: {center_label: string; radius: number | null; diameter: number | null; unit: string} | null;
+}
+
+/** Đổi tên điểm vừa dựng (vd chân đường cao / trung điểm) sang đúng tên giáo viên viết (H, M...) hoặc ẩn nếu không có nhãn. */
+function renameOrHideAuxPoint(sc: GeoScene, fromName: string, targetLabel: string): GeoScene {
+  const clean = parseVertexLabelText(targetLabel);
+  if (!clean) {
+    return {
+      ...sc,
+      hiddenLabels: [...(sc.hiddenLabels ?? []), fromName],
+    };
+  }
+  if (clean === fromName) return sc;
+  if (sc.pts[clean]) return sc;
+  const r = (x: string) => (x === fromName ? clean : x);
+  const pts: Record<string, V3> = {...sc.pts, [clean]: sc.pts[fromName]};
+  delete pts[fromName];
+  const ptPart: Record<string, number> = {...sc.ptPart, [clean]: sc.ptPart[fromName] ?? 0};
+  delete ptPart[fromName];
+  const defs = {...(sc.defs ?? {})};
+  if (defs[fromName]) {
+    defs[clean] = defs[fromName];
+    delete defs[fromName];
+  }
+  return {
+    ...sc,
+    pts,
+    ptPart,
+    defs,
+    order: sc.order.map(r),
+    marks: sc.marks.map(r),
+    aux: sc.aux.map(([a, b, p]) => [r(a), r(b), p] as [string, string, number]),
+    ...(sc.hiddenLabels ? {hiddenLabels: sc.hiddenLabels.map(r)} : {}),
+  };
+}
+
+/** Áp các đường phụ (đường cao, trung tuyến, đường chéo) từ JSON 1-call Vision lên cảnh `GeoScene` đã giải tỉ lệ. */
+function applyVisionConstructions(
+  res: MetricSolveResult,
+  rawVerts: {label: string; x: number; y: number}[],
+  constructions: VisionGeometryConstruction[] | undefined,
+  center: Point
+): MetricSolveResult {
+  if (!res.ok || !res.scene || !constructions || constructions.length === 0) return res;
+  let sc = res.scene;
+  // Tìm tên điểm thật trong scene theo nhãn của đỉnh gốc (hoặc theo vị trí thứ tự nếu không có nhãn)
+  const nameOfRawIdx = (rawIdx: number): string | null => {
+    const lbl = parseVertexLabelText(rawVerts[rawIdx]?.label || '');
+    if (lbl && sc.pts[lbl]) return lbl;
+    return sc.order[rawIdx] ?? null;
+  };
+  let changed = false;
+  for (const con of constructions) {
+    const fromN = nameOfRawIdx(con.from);
+    const aN = nameOfRawIdx(con.to_from);
+    const bN = nameOfRawIdx(con.to_to);
+    if (!fromN || !aN) continue;
+    if (con.kind === 'altitude' && bN && aN !== bN && fromN !== aN && fromN !== bN) {
+      const f = addFoot(sc, fromN, aN, bN, 0);
+      sc = renameOrHideAuxPoint(f.scene, f.name, con.label);
+      changed = true;
+    } else if (con.kind === 'median' && bN && aN !== bN && fromN !== aN && fromN !== bN) {
+      const m = addPointOnSegment(sc, aN, bN, 0.5, 0, undefined, true);
+      const withSeg = addSegment(m.scene, fromN, m.name, 0);
+      sc = renameOrHideAuxPoint(withSeg, m.name, con.label);
+      changed = true;
+    } else if (con.kind === 'segment' && fromN !== aN) {
+      sc = addSegment(sc, fromN, aN, 0);
+      changed = true;
+    }
+  }
+  if (!changed) return res;
+  return {
+    ...res,
+    scene: sc,
+    origin: centerOriginOnBoard(sc, center),
+  };
 }
 
 /**
@@ -1819,11 +1904,12 @@ export function solveScaledFromVisionAnalysis(
       }
     );
     if (res.ok && res.scene) res.scene.measures = [];
-    return res;
+    return applyVisionConstructions(res, rawVerts, analysis.constructions, center);
   }
 
-  return solveScaledSketchGeometry(analyzed, specs, {
+  const solved = solveScaledSketchGeometry(analyzed, specs, {
     showLabels: false,
     vertexLabels: Object.keys(vertexLabels).length > 0 ? vertexLabels : undefined,
   });
+  return applyVisionConstructions(solved, rawVerts, analysis.constructions, center);
 }
