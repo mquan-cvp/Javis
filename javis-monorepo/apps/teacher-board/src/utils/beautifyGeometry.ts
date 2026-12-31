@@ -220,8 +220,26 @@ export function beautifyGeometryStrokes(ink: Stroke[]): BeautifyGeometryResult |
   if (shapeInk.length >= 1 && shapeInk.length <= 8) {
     const pl = detectPlaneShapeFromStrokes(shapeInk);
     if (pl && pl.confidence >= 0.78 && pl.vertices2D.length >= 3) {
+      // QUAN TRỌNG: pl.vertices2D nằm trong hệ chuẩn hóa [-2.5..2.5, -1.8..1.8] (y hướng lên).
+      // Phải map ngược về đúng tọa độ pixel bảng (x, y) của nét gốc để hình không bị co về (0, 0)!
+      let sx0 = Infinity, sx1 = -Infinity, sy0 = Infinity, sy1 = -Infinity;
+      for (const st of shapeInk) {
+        for (const p of st.points) {
+          if (p.x < sx0) sx0 = p.x;
+          if (p.x > sx1) sx1 = p.x;
+          if (p.y < sy0) sy0 = p.y;
+          if (p.y > sy1) sy1 = p.y;
+        }
+      }
+      const cx = (sx0 + sx1) * 0.5;
+      const cy = (sy0 + sy1) * 0.5;
+      const diag = Math.hypot(sx1 - sx0, sy1 - sy0);
+      const scaleInv = Math.max(diag, 1) / 3.8;
       const replaceIds = new Set(shapeInk.map((s) => s.id));
-      const verts: Point[] = pl.vertices2D.map(([x, y]) => ({x, y}));
+      const verts: Point[] = pl.vertices2D.map(([x, y]) => ({
+        x: cx + x * scaleInv,
+        y: cy - y * scaleInv,
+      }));
       verts.push({...verts[0]}); // khép kín đa giác sắc nét
       return {
         replaceIds,

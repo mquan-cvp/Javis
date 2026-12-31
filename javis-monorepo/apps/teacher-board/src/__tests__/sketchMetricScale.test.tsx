@@ -6,6 +6,7 @@ import {renderScene, type GeoScene} from '../utils/geometryProblem';
 import {layoutGeo} from '../utils/geoTools';
 import {InlineShape} from '../components/canvas/InlineShape';
 import {SmartboardCanvas} from '../components/canvas/SmartboardCanvas';
+import {beautifyGeometryStrokes} from '../utils/beautifyGeometry';
 import * as inkConvert from '../utils/inkConvert';
 import {
   analyzeSketchWithDimensions,
@@ -142,6 +143,25 @@ describe('Nhóm 1 — Parser nhãn độ dài viết tay (mm, cm, dm, m, dam, hm
 
     expect(parseSketchLengthText('2 ki lô mét')?.valueCm).toBeCloseTo(200000, 4);
     expect(parseSketchLengthText('15 mi li mét')?.valueCm).toBeCloseTo(1.5, 4);
+  });
+
+  it('1.05: hỗ trợ số dương trần không kèm đơn vị (3, 4, 5, 2,5) khi bật allowUnitless và hiển thị gọn không tự thêm cm', () => {
+    for (const [raw, val] of [
+      ['3', 3],
+      ['4', 4],
+      ['5', 5],
+      ['2,5', 2.5],
+      ['4.2', 4.2],
+    ] as const) {
+      expect(parseSketchLengthText(raw)).toBeNull();
+      const p = parseSketchLengthText(raw, {allowUnitless: true});
+      expect(p).not.toBeNull();
+      expect(p!.valueCm).toBeCloseTo(val, 4);
+      expect(p!.displayUnit).toBe('');
+    }
+    expect(parseSketchLengthText('A', {allowUnitless: true})).toBeNull();
+    expect(parseSketchLengthText('B', {allowUnitless: true})).toBeNull();
+    expect(parseSketchLengthText('C', {allowUnitless: true})).toBeNull();
   });
 
   it('1.04: từ chối dữ liệu không phải độ dài hoặc giá trị <= 0', () => {
@@ -1015,6 +1035,58 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
     expect(lineLens.length).toBe(3);
     // Tỉ lệ cạnh đáy (5 cm) / cạnh trái (2 cm) đúng 2.5 ± 0.01
     expect(Math.abs(Math.max(...lineLens) / Math.min(...lineLens) - 2.5)).toBeLessThan(1e-2);
+  });
+
+  it('6.04: beautifyGeometryStrokes giữ đúng vị trí & kích thước pixel thật (không co tam giác về 0,0)', () => {
+    const tri = polygonStrokes('b-tri', [
+      {x: 320, y: 420},
+      {x: 560, y: 420},
+      {x: 320, y: 200},
+    ]);
+    const res = beautifyGeometryStrokes(tri);
+    expect(res).not.toBeNull();
+    const pts = res!.strokes[0].points;
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(150);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(150);
+    expect(Math.min(...xs)).toBeGreaterThan(200);
+    expect(Math.min(...ys)).toBeGreaterThan(100);
+  });
+
+  it('6.05: đúng kịch bản ảnh chụp thật — tam giác ABC ghi 3, 4, 5 không kèm đơn vị vẫn dựng tam giác vuông đúng tỉ lệ 3:4:5', async () => {
+    const tri = polygonStrokes('real-tri', [
+      {x: 350, y: 430},
+      {x: 570, y: 430},
+      {x: 350, y: 210},
+    ]);
+    const lbl3 = labelBlobStrokes('real-3', 310, 320); // bên trái (AC)
+    const lbl4 = labelBlobStrokes('real-4', 460, 465); // dưới đáy (AB)
+    const lbl5 = labelBlobStrokes('real-5', 490, 295); // cạnh huyền (BC)
+    const lblA = labelBlobStrokes('real-A', 325, 455); // chữ đỉnh A (không phải số)
+    const lblB = labelBlobStrokes('real-B', 600, 450); // chữ đỉnh B
+    const lblC = labelBlobStrokes('real-C', 345, 175); // chữ đỉnh C
+
+    const resolved = await resolveScaledSketchFromInk(
+      [...tri, ...lbl3, ...lbl4, ...lbl5, ...lblA, ...lblB, ...lblC],
+      async (cl) => {
+        if (cl.some((s) => s.id.startsWith('real-3'))) return '3';
+        if (cl.some((s) => s.id.startsWith('real-4'))) return '4';
+        if (cl.some((s) => s.id.startsWith('real-5'))) return '5';
+        if (cl.some((s) => s.id.startsWith('real-A'))) return 'A';
+        if (cl.some((s) => s.id.startsWith('real-B'))) return 'B';
+        if (cl.some((s) => s.id.startsWith('real-C'))) return 'C';
+        return null;
+      }
+    );
+
+    expect(resolved).not.toBeNull();
+    expect(resolved!.ok).toBe(true);
+    const edgesPx = measureRenderedEdgesPx(resolved!.scene!, resolved!.origin!);
+    const lens = [edgesPx.get('AB')!, edgesPx.get('BC')!, edgesPx.get('CA')!].sort((a, b) => a - b);
+    expect(Math.abs(lens[0] / lens[2] - 0.6)).toBeLessThan(1e-2);
+    expect(Math.abs(lens[1] / lens[2] - 0.8)).toBeLessThan(1e-2);
+    expect(resolved!.scene!.title).toBe('Tam giác vuông');
   });
 });
 

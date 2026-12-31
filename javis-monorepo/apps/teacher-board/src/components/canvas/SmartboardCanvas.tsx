@@ -920,7 +920,9 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
               clearTimeout(sketchMetricTimerRef.current);
               sketchMetricTimerRef.current = null;
             }
-            setStrokes((prev) => prev.filter((s) => !removeSet.has(s.id)));
+            const withoutLasso = strokesRef.current.filter((s) => !removeSet.has(s.id));
+            strokesRef.current = withoutLasso;
+            setStrokes(withoutLasso);
 
             // Trích xuất nhanh cục bộ:
             // 1) Nếu là hình phác có ghi nhãn độ dài bên cạnh các cạnh → dựng lại ĐÚNG TỈ LỆ THẬT!
@@ -3753,7 +3755,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       for (const line of local.lines) {
         const cands = [line.text, line.latex, ...(line.alternatives ?? []).map((a) => a.text)];
         for (const c of cands) {
-          if (c && parseSketchLengthText(c)) return c;
+          if (c && parseSketchLengthText(c, { allowUnitless: true })) return c;
         }
       }
     } catch {
@@ -3762,16 +3764,16 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     // 2) Fallback Gemini/OpenRouter Vision với gợi ý ngắn chuyên cho độ dài hình học
     try {
       const aiRes = await recognizeWithAi(clusterStrokes, {
-        hint: 'độ dài cạnh hình học: một số kèm đơn vị độ dài (mm, cm, dm, m, dam, hm, km), có thể có R= hoặc d=',
+        hint: 'độ dài cạnh hình học: một số dương (như 3, 4, 5) hoặc số kèm đơn vị độ dài (mm, cm, dm, m, dam, hm, km), có thể có R= hoặc d=',
         timeoutMs: 6000,
       });
       if (aiRes && aiRes.lines.length > 0) {
         for (const line of aiRes.lines) {
-          if (line.text && parseSketchLengthText(line.text)) return line.text;
-          if (line.latex && parseSketchLengthText(line.latex)) return line.latex;
+          if (line.text && parseSketchLengthText(line.text, { allowUnitless: true })) return line.text;
+          if (line.latex && parseSketchLengthText(line.latex, { allowUnitless: true })) return line.latex;
         }
         const joined = aiRes.lines.map((l) => l.text).join(' ').trim();
-        if (joined && parseSketchLengthText(joined)) return joined;
+        if (joined && parseSketchLengthText(joined, { allowUnitless: true })) return joined;
       }
     } catch {
       /* offline hoặc không cấu hình khóa AI */

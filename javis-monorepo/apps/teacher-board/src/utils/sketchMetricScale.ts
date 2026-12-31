@@ -34,8 +34,8 @@ export interface ParsedSketchLength {
   value: number;
   unit: MetricUnit;
   valueCm: number;
-  /** Đơn vị hiển thị gọn trên nhãn hình: 'km' | 'hm' | 'dam' cho đơn vị lớn, 'cm' cho mm/cm/dm/m */
-  displayUnit: MetricUnit;
+  /** Đơn vị hiển thị gọn trên nhãn hình: 'km' | 'hm' | 'dam' cho đơn vị lớn, 'cm' cho mm/cm/dm/m, '' khi giáo viên chỉ ghi số trần (3, 4, 5) */
+  displayUnit: MetricUnit | '';
   role: 'side' | 'radius' | 'diameter';
   /** Tên đoạn nếu giáo viên ghi rõ (vd "AB = 5 cm"), thường rỗng khi chỉ ghi "5 cm" dưới cạnh */
   namedSegment?: [string, string];
@@ -175,7 +175,7 @@ const SPOKEN_OR_OCR_UNITS: [RegExp, MetricUnit][] = [
  * Hỗ trợ đủ 7 đơn vị hệ mét (`mm`, `cm`, `dm`, `m`, `dam`, `hm`, `km`),
  * dấu thập phân phẩy/chấm, tiền tố `R =`, `d =`, `AB =`, và lỗi OCR tay phổ biến (`crn`, `rnm`, `S→5`, `l→1`, `O→0`).
  */
-export function parseSketchLengthText(raw: string): ParsedSketchLength | null {
+export function parseSketchLengthText(raw: string, opts?: {allowUnitless?: boolean}): ParsedSketchLength | null {
   if (!raw || !raw.trim()) return null;
   let text = raw
     .replace(/\\text\{([^}]*)\}/g, '$1')
@@ -228,32 +228,53 @@ export function parseSketchLengthText(raw: string): ParsedSketchLength | null {
   // Bắt mẫu "<số (có thể dính lỗi OCR chữ giống số)> <đơn vị 7 hệ mét>"
   // Chú ý đặt dam|hm|km trước m để không khớp nhầm chữ m cuối
   const m = /^([0-9OoIl|SZ]+(?:[.,][0-9OoIl|SZ]+)?)\s*(mm|cm|dm|dam|hm|km|m)(?![A-Za-z])$/i.exec(rhs.trim());
-  if (!m) return null;
+  if (m) {
+    // Sửa ký tự OCR hay nhầm ở phần số (chỉ khi đã chắc chắn đi kèm đơn vị đo hợp lệ)
+    const rawNumToken = m[1]
+      .replace(/[Oo]/g, '0')
+      .replace(/[Il|]/g, '1')
+      .replace(/Z/g, '2')
+      .replace(/S/g, '5')
+      .replace(',', '.');
 
-  // Sửa ký tự OCR hay nhầm ở phần số (chỉ khi đã chắc chắn đi kèm đơn vị đo hợp lệ)
-  const rawNumToken = m[1]
-    .replace(/[Oo]/g, '0')
-    .replace(/[Il|]/g, '1')
-    .replace(/Z/g, '2')
-    .replace(/S/g, '5')
-    .replace(',', '.');
+    const value = Number(rawNumToken);
+    if (!Number.isFinite(value) || value <= 0 || value > 1e7) return null;
 
-  const value = Number(rawNumToken);
-  if (!Number.isFinite(value) || value <= 0 || value > 1e7) return null;
+    const unit = m[2].toLowerCase() as MetricUnit;
+    const valueCm = convertLengthToCm(value, unit);
+    if (!Number.isFinite(valueCm) || valueCm <= 0) return null;
 
-  const unit = m[2].toLowerCase() as MetricUnit;
-  const valueCm = convertLengthToCm(value, unit);
-  if (!Number.isFinite(valueCm) || valueCm <= 0) return null;
+    return {
+      value,
+      unit,
+      valueCm,
+      displayUnit: unitDisplayFor(unit),
+      role,
+      ...(namedSegment ? {namedSegment} : {}),
+      rawText: raw.trim(),
+    };
+  }
 
-  return {
-    value,
-    unit,
-    valueCm,
-    displayUnit: unitDisplayFor(unit),
-    role,
-    ...(namedSegment ? {namedSegment} : {}),
-    rawText: raw.trim(),
-  };
+  // Cho phép số dương trần không kèm đơn vị (vd thầy cô viết "3", "4", "5", "2,5" ngay dưới cạnh hình)
+  if (opts?.allowUnitless) {
+    const bare = /^(\d+(?:[.,]\d+)?)$/.exec(rhs.trim());
+    if (bare) {
+      const value = Number(bare[1].replace(',', '.'));
+      if (Number.isFinite(value) && value > 0 && value <= 1e6) {
+        return {
+          value,
+          unit: 'cm',
+          valueCm: value,
+          displayUnit: '',
+          role,
+          ...(namedSegment ? {namedSegment} : {}),
+          rawText: raw.trim(),
+        };
+      }
+    }
+  }
+
+  return null;
 }
 
 // ------------------------------------------------------------------ 2. Tách khung hình phác & cụm nhãn chữ cạnh các cạnh
@@ -619,7 +640,7 @@ function computeView2D(coordsMathCm: [number, number][], targetPx = 260): {k: nu
 function buildPolygonScene(
   coordsMathCm: [number, number][],
   title: string,
-  measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[],
+  measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[],
   showLabels = false,
   targetPx = 260
 ): GeoScene {
@@ -659,7 +680,7 @@ function buildPolygonScene(
 
 function buildCircleScene(
   radiusCm: number,
-  displayUnit: MetricUnit,
+  displayUnit: MetricUnit | '',
   role: 'radius' | 'diameter',
   showLabels = false,
   targetPx = 210
@@ -919,7 +940,7 @@ export function solveScaledSketchGeometry(
       }
     }
 
-    const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[] = [];
+    const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[] = [];
     if (eBase) measures.push({kind: 'dist', pts: ['A', 'B'], unit: eBase.displayUnit, valueCm: eBase.valueCm});
     if (eRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: eRight.displayUnit, valueCm: eRight.valueCm});
     if (eLeft) measures.push({kind: 'dist', pts: ['C', 'A'], unit: eLeft.displayUnit, valueCm: eLeft.valueCm});
@@ -1001,7 +1022,7 @@ export function solveScaledSketchGeometry(
         [wCm, hCm],
         [0, hCm],
       ];
-      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[] = [];
+      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[] = [];
       if (sBot) measures.push({kind: 'dist', pts: ['A', 'B'], unit: sBot.displayUnit, valueCm: sBot.valueCm});
       if (sRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: sRight.displayUnit, valueCm: sRight.valueCm});
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
@@ -1049,7 +1070,7 @@ export function solveScaledSketchGeometry(
         [aCm + dx, dy],
         [dx, dy],
       ];
-      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[] = [];
+      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[] = [];
       if (sBot) measures.push({kind: 'dist', pts: ['A', 'B'], unit: sBot.displayUnit, valueCm: sBot.valueCm});
       if (sRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: sRight.displayUnit, valueCm: sRight.valueCm});
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
@@ -1134,7 +1155,7 @@ export function solveScaledSketchGeometry(
         [dxLeft + bTop, hCm],
         [dxLeft, hCm],
       ];
-      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[] = [];
+      const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[] = [];
       if (sBot) measures.push({kind: 'dist', pts: ['A', 'B'], unit: sBot.displayUnit, valueCm: sBot.valueCm});
       if (sRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: sRight.displayUnit, valueCm: sRight.valueCm});
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
@@ -1164,7 +1185,7 @@ export function solveScaledSketchGeometry(
       [L0 - L1 * Math.cos(angB), L1 * Math.sin(angB)],
       [L3 * Math.cos(angA), L3 * Math.sin(angA)],
     ];
-    const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit; valueCm: number}[] = [];
+    const measures: {kind: 'dist'; pts: string[]; unit: MetricUnit | ''; valueCm: number}[] = [];
     if (sBot) measures.push({kind: 'dist', pts: ['A', 'B'], unit: sBot.displayUnit, valueCm: sBot.valueCm});
     if (sRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: sRight.displayUnit, valueCm: sRight.valueCm});
     if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
@@ -1219,7 +1240,7 @@ export function applySketchLengthUpdateToScene(
   rawText: string
 ): MetricSolveResult | null {
   if (scene.dim !== 2) return null;
-  const parsed = parseSketchLengthText(rawText);
+  const parsed = parseSketchLengthText(rawText, {allowUnitless: true});
   if (!parsed) return null;
 
   const family = familyFromExistingScene(scene);
@@ -1467,7 +1488,7 @@ export async function resolveScaledSketchFromInk(
   for (const cluster of analyzed.labelClusters) {
     const raw = await ocrCluster(cluster.strokes);
     if (!raw) continue;
-    const parsed = parseSketchLengthText(raw);
+    const parsed = parseSketchLengthText(raw, {allowUnitless: true});
     if (!parsed) continue;
     specs.push({edgeIndex: cluster.edgeIndex, parsed});
     for (const s of cluster.strokes) usedIds.add(s.id);
