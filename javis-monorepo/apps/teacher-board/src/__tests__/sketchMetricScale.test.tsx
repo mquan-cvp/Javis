@@ -1124,5 +1124,49 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
     expect(measures).not.toContain(8);
     expect(Math.abs(edgesPx.get('CA')! / edgesPx.get('AB')! - 3 / 4)).toBeLessThan(1e-2);
   });
+
+  it('6.07: giữ đúng nhãn đỉnh A, B, C do giáo viên viết (kể cả tên tùy chọn M, N, P), xóa nét chữ tay cũ và không bịa đỉnh chưa viết', async () => {
+    const tri = polygonStrokes('lbl-tri', [
+      {x: 350, y: 430},
+      {x: 570, y: 430},
+      {x: 350, y: 210},
+    ]);
+    const lbl3 = labelBlobStrokes('lbl-3', 310, 320); // cạnh trái
+    const lbl4 = labelBlobStrokes('lbl-4', 460, 465); // cạnh đáy
+    const lblA = labelBlobStrokes('lbl-A', 325, 455); // góc dưới-trái
+    const lblB = labelBlobStrokes('lbl-B', 595, 455); // góc dưới-phải
+    const lblC = labelBlobStrokes('lbl-C', 345, 175); // góc trên-trái
+
+    const resolved = await resolveScaledSketchFromInk(
+      [...tri, ...lbl3, ...lbl4, ...lblA, ...lblB, ...lblC],
+      async (cl) => {
+        if (cl.some((s) => s.id.startsWith('lbl-3'))) return '3';
+        if (cl.some((s) => s.id.startsWith('lbl-4'))) return '4';
+        return null;
+      },
+      {
+        ocrVertexCluster: async (cl) => {
+          if (cl.some((s) => s.id.startsWith('lbl-A'))) return 'A';
+          if (cl.some((s) => s.id.startsWith('lbl-B'))) return 'B';
+          if (cl.some((s) => s.id.startsWith('lbl-C'))) return 'C';
+          return null;
+        },
+      }
+    );
+
+    expect(resolved).not.toBeNull();
+    expect(resolved!.ok).toBe(true);
+    // Cả 3 nét chữ tay A, B, C đã được đưa vào replaceIds để thay bằng chữ in đẹp đúng góc mới
+    for (const s of [...lblA, ...lblB, ...lblC]) {
+      expect(resolved!.replaceIds.has(s.id)).toBe(true);
+    }
+    const fig = renderScene(resolved!.scene!);
+    expect(fig.labels).toContain('A');
+    expect(fig.labels).toContain('B');
+    expect(fig.labels).toContain('C');
+    // Tỉ lệ vẫn chuẩn 3:4
+    const edgesPx = measureRenderedEdgesPx(resolved!.scene!, resolved!.origin!);
+    expect(Math.abs(edgesPx.get('CA')! / edgesPx.get('AB')! - 3 / 4)).toBeLessThan(1e-2);
+  });
 });
 

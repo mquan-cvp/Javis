@@ -14,6 +14,7 @@ import {
   collectSketchWithNearbyLabels,
   groupLooseLabelStrokes,
   parseSketchLengthText,
+  parseVertexLabelText,
   resolveScaledSketchFromInk,
 } from '../../utils/sketchMetricScale';
 import { detectSolidSketch, detectPlaneShapeFromStrokes, frameStrokes, looksLikeHandwriting, recentSession, GEO_LIVE_IDLE_MS, GEO_LIVE_MIN_SIZE, detectCircleSketch, detectRoundSketch, ellipseStrokePoints, isShapeToolStroke, arrowStrokePoints, circleStrokePoints, recentShapeCluster, squareStrokePoints, triangleStrokePoints, type SketchWireGraph } from '../../utils/sketchSolid';
@@ -3790,6 +3791,40 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
     return localUnitlessFallback;
   };
 
+  const ocrSketchVertexCluster = async (clusterStrokes: Stroke[]): Promise<string | null> => {
+    // 1) Ưu tiên Gemini/OpenRouter Vision cho tên đỉnh (A, B, C, D, M, N, P, H, K...) để không nhầm B↔8, O↔0
+    try {
+      const aiRes = await recognizeWithAi(clusterStrokes, {
+        hint: 'tên một đỉnh hình học: chỉ 1 chữ cái in hoa (ví dụ A, B, C, D, M, N, P, H, K, S, O)',
+        timeoutMs: 6000,
+      });
+      if (aiRes && aiRes.lines.length > 0) {
+        for (const line of aiRes.lines) {
+          const fromText = parseVertexLabelText(line.text || '');
+          if (fromText) return fromText;
+          const fromLatex = parseVertexLabelText(line.latex || '');
+          if (fromLatex) return fromLatex;
+        }
+        return null;
+      }
+    } catch {
+      /* fallback cục bộ nếu offline */
+    }
+    // 2) Fallback OCR cục bộ (chỉ nhận chữ cái in hoa rõ ràng)
+    try {
+      const local = recognizeLocal(clusterStrokes);
+      for (const line of local.lines) {
+        if ((line.confidence ?? 0) >= 0.72) {
+          const letter = parseVertexLabelText(line.text || line.latex || '');
+          if (letter) return letter;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  };
+
   wbMetricHandlerRef.current = {
     tryAutoScaleFromWhiteboard: async () => {
       const seq = sketchMetricSeqRef.current;
@@ -3871,7 +3906,10 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       // Nhánh B: Hình phác tượng trưng mới vẽ + chữ độ dài viết dưới/bên cạnh các cạnh
       const cluster = collectSketchWithNearbyLabels(wbInk);
       if (cluster.length < 2) return false;
-      const res = await resolveScaledSketchFromInk(cluster, ocrSketchLengthCluster, { showLabels: false });
+      const res = await resolveScaledSketchFromInk(cluster, ocrSketchLengthCluster, {
+        showLabels: false,
+        ocrVertexCluster: ocrSketchVertexCluster,
+      });
       if (sketchMetricSeqRef.current !== seq) return false;
       if (res?.ok && res.scene && res.origin) {
         insertGeoFigure(res.scene, res.scene.parts.length - 1, res.scene.title, res.origin, res.replaceIds, {
@@ -3886,7 +3924,10 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       return false;
     },
     tryScaleEnclosedSketch: async (inkOnly: Stroke[]) => {
-      const res = await resolveScaledSketchFromInk(inkOnly, ocrSketchLengthCluster, { showLabels: false });
+      const res = await resolveScaledSketchFromInk(inkOnly, ocrSketchLengthCluster, {
+        showLabels: false,
+        ocrVertexCluster: ocrSketchVertexCluster,
+      });
       if (res?.ok && res.scene && res.origin) {
         insertGeoFigure(res.scene, res.scene.parts.length - 1, res.scene.title, res.origin, res.replaceIds, {
           fromInk: true,

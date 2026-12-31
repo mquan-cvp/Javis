@@ -52,6 +52,8 @@ export interface LabelCluster {
   distToEdge: number;
   /** Phân loại hình học: 'vertex' = nhãn đỉnh nằm sát góc (A, B, C), 'edge' = độ dài cạnh nằm gần giữa cạnh */
   role?: 'edge' | 'vertex';
+  /** Chỉ số đỉnh gần nhất trong `vertsBoard` (0..n-1) */
+  nearestVertexIndex?: number;
 }
 
 export type SketchShapeFamily =
@@ -171,6 +173,80 @@ const SPOKEN_OR_OCR_UNITS: [RegExp, MetricUnit][] = [
   [/\b(?:[đd][eề][\s-]*xi[\s-]*m[eé]t|deximet|d\s*m|drn)\b/giu, 'dm'],
   [/\b(?:m[eé]t|met)\b/giu, 'm'],
 ];
+
+/**
+ * Đọc tên đỉnh hình học do giáo viên tự viết ở góc (vd "A", "B", "C", "M", "H", "A'").
+ * Chỉ chấp nhận đúng 1 chữ cái in hoa (có thể kèm dấu phẩy `'`).
+ */
+export function parseVertexLabelText(raw: string): string | null {
+  if (!raw || !raw.trim()) return null;
+  const cleaned = raw
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/[\\${}\s]/g, '')
+    .replace(/[’′`]/g, "'");
+  const m = /^([A-Z]'?)$/.exec(cleaned);
+  return m ? m[1] : null;
+}
+
+/** Đổi tên đỉnh trong `GeoScene` hai pha (tránh đụng độ khi A↔C) và CHỈ hiện những đỉnh giáo viên thật sự đã viết tên. */
+function applyTeacherVertexLabels(
+  scene: GeoScene,
+  origIndices: number[],
+  vertexLabels?: Record<number, string>
+): GeoScene {
+  if (!vertexLabels || Object.keys(vertexLabels).length === 0) return scene;
+  const defaultNames = scene.order;
+  const used = new Set<string>();
+  const finalNames: string[] = [];
+  const hidden: string[] = [];
+
+  for (let i = 0; i < defaultNames.length; i++) {
+    const teacherName = vertexLabels[origIndices[i]];
+    if (teacherName && !used.has(teacherName)) {
+      used.add(teacherName);
+      finalNames.push(teacherName);
+    } else {
+      // Giữ tên nội bộ không trùng và ẩn nó (không tự bịa nhãn đỉnh!)
+      let tmp = defaultNames[i];
+      if (used.has(tmp)) {
+        tmp = `_${i}`;
+      }
+      used.add(tmp);
+      finalNames.push(tmp);
+      hidden.push(tmp);
+    }
+  }
+
+  const mapName = new Map<string, string>();
+  defaultNames.forEach((oldN, i) => mapName.set(oldN, finalNames[i]));
+  const r = (n: string) => mapName.get(n) ?? n;
+
+  const pts: Record<string, V3> = {};
+  const ptPart: Record<string, number> = {};
+  for (const oldN of defaultNames) {
+    const nn = r(oldN);
+    pts[nn] = scene.pts[oldN];
+    ptPart[nn] = scene.ptPart[oldN] ?? 0;
+  }
+
+  const next: GeoScene = {
+    ...scene,
+    pts,
+    ptPart,
+    order: defaultNames.map(r),
+    edges: scene.edges.map(([a, b]) => [r(a), r(b)]),
+    aux: scene.aux.map(([a, b, p]) => [r(a), r(b), p]),
+    marks: scene.marks.map(r),
+    polys: scene.polys.map((p) => ({...p, names: p.names.map(r)})),
+    ...(scene.measures
+      ? {measures: scene.measures.map((m) => ({...m, pts: m.pts.map(r)}))}
+      : {}),
+  };
+  if (hidden.length > 0) next.hiddenLabels = hidden;
+  else delete next.hiddenLabels;
+  return next;
+}
 
 /**
  * Đọc chuỗi độ dài từ chữ viết tay (local OCR hoặc Gemini Vision OCR).
@@ -513,9 +589,13 @@ function clusterAnnotationStrokes(
 
     if (bestEdge >= 0 && bestDist <= maxAttachDist) {
       let minVertDist = Infinity;
-      for (const v of vertsBoard) {
-        const dv = dist(center, v);
-        if (dv < minVertDist) minVertDist = dv;
+      let nearestVertexIndex = 0;
+      for (let vi = 0; vi < vertsBoard.length; vi++) {
+        const dv = dist(center, vertsBoard[vi]);
+        if (dv < minVertDist) {
+          minVertDist = dv;
+          nearestVertexIndex = vi;
+        }
       }
       const isVertexLabel =
         bestT < 0.14 ||
@@ -529,6 +609,7 @@ function clusterAnnotationStrokes(
         edgeIndex: bestEdge,
         distToEdge: bestDist,
         role: isVertexLabel ? 'vertex' : 'edge',
+        nearestVertexIndex,
       });
     }
   }
@@ -779,7 +860,7 @@ function centerOriginOnBoard(scene: GeoScene, targetCenter: Point): Point {
 export function solveScaledSketchGeometry(
   analyzed: AnalyzedSketchFrame,
   edgeSpecs: EdgeLengthSpec[],
-  opts: {showLabels?: boolean} = {}
+  opts: {showLabels?: boolean; vertexLabels?: Record<number, string>} = {}
 ): MetricSolveResult {
   const showLabels = !!opts.showLabels;
   if (edgeSpecs.length === 0) return {ok: false, error: 'INVALID_LENGTH'};
@@ -826,6 +907,7 @@ export function solveScaledSketchGeometry(
 
     // Chiều của cạnh đáy trên bảng: nếu P0 nằm bên phải P1 thì đảo để P0 bên trái → P1 bên phải (chuẩn SGK),
     // đồng thời đổi chỗ edge 1 và edge 2 cho khớp đúng cạnh trái/phải!
+    let origIdx: [number, number, number] = [bIdx, (bIdx + 1) % 3, (bIdx + 2) % 3];
     let P0 = rotVerts[0];
     let P1 = rotVerts[1];
     const P2 = rotVerts[2];
@@ -835,6 +917,7 @@ export function solveScaledSketchGeometry(
     if (P0.x > P1.x) {
       [P0, P1] = [P1, P0];
       [eRight, eLeft] = [eLeft, eRight];
+      origIdx = [origIdx[1], origIdx[0], origIdx[2]];
     }
 
     // Xác định hướng đỉnh P2 so với cạnh đáy P0→P1 trong hệ tọa độ toán (y hướng lên):
@@ -961,7 +1044,8 @@ export function solveScaledSketchGeometry(
     if (eRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: eRight.displayUnit, valueCm: eRight.valueCm});
     if (eLeft) measures.push({kind: 'dist', pts: ['C', 'A'], unit: eLeft.displayUnit, valueCm: eLeft.valueCm});
 
-    const scene = buildPolygonScene([c0, c1, c2], title, measures, showLabels);
+    const rawScene = buildPolygonScene([c0, c1, c2], title, measures, showLabels);
+    const scene = applyTeacherVertexLabels(rawScene, origIdx, opts.vertexLabels);
     const origin = centerOriginOnBoard(scene, analyzed.center);
     return {
       ok: true,
@@ -984,10 +1068,12 @@ export function solveScaledSketchGeometry(
       specByEdge.get((bIdx + 3) % 4),
     ];
 
+    let origIdx4: [number, number, number, number] = [bIdx, (bIdx + 1) % 4, (bIdx + 2) % 4, (bIdx + 3) % 4];
     // Nếu cạnh đáy đi từ phải sang trái → đảo ngược chiều vòng để A ở dưới-trái, B ở dưới-phải, C trên-phải, D trên-trái
     if (ring[0].x > ring[1].x) {
       ring = [ring[1], ring[0], ring[3], ring[2]];
       specs = [specs[0], specs[3], specs[2], specs[1]];
+      origIdx4 = [origIdx4[1], origIdx4[0], origIdx4[3], origIdx4[2]];
     }
 
     const sBot = specs[0];
@@ -1044,7 +1130,11 @@ export function solveScaledSketchGeometry(
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
       if (sLeft) measures.push({kind: 'dist', pts: ['D', 'A'], unit: sLeft.displayUnit, valueCm: sLeft.valueCm});
 
-      const scene = buildPolygonScene(coords, isSquare ? 'Hình vuông' : 'Hình chữ nhật', measures, showLabels);
+      const scene = applyTeacherVertexLabels(
+        buildPolygonScene(coords, isSquare ? 'Hình vuông' : 'Hình chữ nhật', measures, showLabels),
+        origIdx4,
+        opts.vertexLabels
+      );
       return {
         ok: true,
         scene,
@@ -1092,7 +1182,11 @@ export function solveScaledSketchGeometry(
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
       if (sLeft) measures.push({kind: 'dist', pts: ['D', 'A'], unit: sLeft.displayUnit, valueCm: sLeft.valueCm});
 
-      const scene = buildPolygonScene(coords, isRhombus ? 'Hình thoi' : 'Hình bình hành', measures, showLabels);
+      const scene = applyTeacherVertexLabels(
+        buildPolygonScene(coords, isRhombus ? 'Hình thoi' : 'Hình bình hành', measures, showLabels),
+        origIdx4,
+        opts.vertexLabels
+      );
       return {
         ok: true,
         scene,
@@ -1177,7 +1271,11 @@ export function solveScaledSketchGeometry(
       if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
       if (sLeft) measures.push({kind: 'dist', pts: ['D', 'A'], unit: sLeft.displayUnit, valueCm: sLeft.valueCm});
 
-      const scene = buildPolygonScene(coords, title, measures, showLabels);
+      const scene = applyTeacherVertexLabels(
+        buildPolygonScene(coords, title, measures, showLabels),
+        origIdx4,
+        opts.vertexLabels
+      );
       return {
         ok: true,
         scene,
@@ -1206,7 +1304,11 @@ export function solveScaledSketchGeometry(
     if (sRight) measures.push({kind: 'dist', pts: ['B', 'C'], unit: sRight.displayUnit, valueCm: sRight.valueCm});
     if (sTop) measures.push({kind: 'dist', pts: ['C', 'D'], unit: sTop.displayUnit, valueCm: sTop.valueCm});
     if (sLeft) measures.push({kind: 'dist', pts: ['D', 'A'], unit: sLeft.displayUnit, valueCm: sLeft.valueCm});
-    const scene = buildPolygonScene(coords, 'Tứ giác', measures, showLabels);
+    const scene = applyTeacherVertexLabels(
+      buildPolygonScene(coords, 'Tứ giác', measures, showLabels),
+      origIdx4,
+      opts.vertexLabels
+    );
     return {
       ok: true,
       scene,
@@ -1493,17 +1595,31 @@ export function collectSketchWithNearbyLabels(ink: Stroke[]): Stroke[] {
 export async function resolveScaledSketchFromInk(
   ink: Stroke[],
   ocrCluster: (strokes: Stroke[]) => Promise<string | null> | string | null,
-  opts: {showLabels?: boolean} = {}
+  opts: {
+    showLabels?: boolean;
+    ocrVertexCluster?: (strokes: Stroke[]) => Promise<string | null> | string | null;
+  } = {}
 ): Promise<(MetricSolveResult & {replaceIds: Set<string>; analyzed: AnalyzedSketchFrame}) | null> {
   const analyzed = analyzeSketchWithDimensions(ink);
   if (!analyzed) return null;
 
   const specs: EdgeLengthSpec[] = [];
   const usedIds = new Set<string>(analyzed.frameStrokes.map((s) => s.id));
+  const vertexLabels: Record<number, string> = {};
 
   for (const cluster of analyzed.labelClusters) {
-    // Bỏ qua nhãn nằm sát góc đỉnh (A, B, C, D) để không bao giờ nhận nhầm chữ B thành số 8 hay O thành 0
-    if (cluster.role === 'vertex') continue;
+    if (cluster.role === 'vertex') {
+      // Nhãn nằm sát góc đỉnh (A, B, C, D...): đọc tên đỉnh để GIỮ ĐÚNG chữ cái giáo viên viết tại đỉnh mới!
+      if (opts.ocrVertexCluster && cluster.nearestVertexIndex !== undefined) {
+        const rawV = await opts.ocrVertexCluster(cluster.strokes);
+        const letter = rawV ? parseVertexLabelText(rawV) : null;
+        if (letter) {
+          vertexLabels[cluster.nearestVertexIndex] = letter;
+          for (const s of cluster.strokes) usedIds.add(s.id);
+        }
+      }
+      continue;
+    }
     const raw = await ocrCluster(cluster.strokes);
     if (!raw) continue;
     const parsed = parseSketchLengthText(raw, {allowUnitless: true});
@@ -1514,7 +1630,10 @@ export async function resolveScaledSketchFromInk(
 
   if (specs.length === 0) return null;
 
-  const solved = solveScaledSketchGeometry(analyzed, specs, opts);
+  const solved = solveScaledSketchGeometry(analyzed, specs, {
+    showLabels: opts.showLabels,
+    vertexLabels: Object.keys(vertexLabels).length > 0 ? vertexLabels : undefined,
+  });
   return {
     ...solved,
     replaceIds: usedIds,
