@@ -15,6 +15,7 @@ import {
   groupLooseLabelStrokes,
   parseSketchLengthText,
   resolveScaledSketchFromInk,
+  solveScaledFromVisionAnalysis,
   solveScaledSketchGeometry,
 } from '../utils/sketchMetricScale';
 
@@ -869,7 +870,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of [...rectStrokes, ...botLbl, ...rightLbl]) {
         sendStrokeOverWs(ws!, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1900);
+      await vi.advanceTimersByTimeAsync(2700);
     });
 
     // Kiểm tra hình dựng xuất hiện ngay trên SmartboardCanvas
@@ -911,6 +912,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       const text = cy > 430 ? '6 cm' : '2 cm';
       return {engine: 'gemini', confidence: 0.96, ms: 10, lines: [{text, latex: text, confidence: 0.96, alternatives: []}]};
     });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({detail: 'offline'}), {status: 503}));
 
     const {container} = render(<SmartboardCanvas />);
     const ws = FakeWbSocket.instances.find((w) => w.url.includes('/ws/whiteboard-sync'))!;
@@ -941,8 +943,8 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
         ],
         bbox: {x: 260 / 1200, y: 180 / 675, w: 380 / 1200, h: 330 / 675},
       });
-      await Promise.resolve();
-      await Promise.resolve();
+      for (let k = 0; k < 8; k++) await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 20));
     });
 
     const shapeEl = container.querySelector('[data-testid="inline-shape"]');
@@ -988,7 +990,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of [...tri, ...botLbl]) {
         sendStrokeOverWs(ws, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1900);
+      await vi.advanceTimersByTimeAsync(2700);
     });
 
     let measures = Array.from(container.querySelectorAll('[data-testid="geo-pinned-measure"]')).map((el) =>
@@ -1017,7 +1019,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of leftLbl) {
         sendStrokeOverWs(ws, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1900);
+      await vi.advanceTimersByTimeAsync(2700);
     });
 
     measures = Array.from(container.querySelectorAll('[data-testid="geo-pinned-measure"]')).map((el) =>
@@ -1167,6 +1169,69 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
     // Tỉ lệ vẫn chuẩn 3:4
     const edgesPx = measureRenderedEdgesPx(resolved!.scene!, resolved!.origin!);
     expect(Math.abs(edgesPx.get('CA')! / edgesPx.get('AB')! - 3 / 4)).toBeLessThan(1e-2);
+  });
+
+  it('6.08: kiến trúc 1-call Vision — JSON trả về tam giác vuông ABC (3, 4) -> dựng đúng tỉ lệ 3:4, đúng A/B/C và không bịa nhãn', () => {
+    const res = solveScaledFromVisionAnalysis(
+      {
+        is_geometry: true,
+        shape: 'triangle_right',
+        vertices: [
+          {label: 'A', x: 0.2, y: 0.8},
+          {label: 'B', x: 0.85, y: 0.78},
+          {label: 'C', x: 0.2, y: 0.2},
+        ],
+        edges: [
+          {from: 0, to: 1, length: 4, unit: ''},
+          {from: 0, to: 2, length: 3, unit: ''},
+          {from: 1, to: 2, length: null, unit: ''},
+        ],
+        circle: null,
+      },
+      {x0: 250, y0: 150, x1: 650, y1: 500}
+    );
+
+    expect(res).not.toBeNull();
+    expect(res!.ok).toBe(true);
+    expect(res!.scene!.title).toBe('Tam giác vuông');
+
+    const fig = renderScene(res!.scene!);
+    expect(fig.labels).toContain('A');
+    expect(fig.labels).toContain('B');
+    expect(fig.labels).toContain('C');
+
+    const edgesPx = measureRenderedEdgesPx(res!.scene!, res!.origin!);
+    expect(Math.abs(edgesPx.get('CA')! / edgesPx.get('AB')! - 3 / 4)).toBeLessThan(1e-2);
+
+    const measures = (res!.scene!.measures ?? []).map((m) => `${m.valueCm}${m.unit ? ` ${m.unit}` : ''}`);
+    expect(measures).toContain('3');
+    expect(measures).toContain('4');
+  });
+
+  it('6.09: kiến trúc 1-call Vision — hình không có nhãn đỉnh (label: "") không tự bịa A/B/C', () => {
+    const res = solveScaledFromVisionAnalysis(
+      {
+        is_geometry: true,
+        shape: 'rectangle',
+        vertices: [
+          {label: '', x: 0.2, y: 0.8},
+          {label: '', x: 0.8, y: 0.8},
+          {label: '', x: 0.8, y: 0.2},
+          {label: '', x: 0.2, y: 0.2},
+        ],
+        edges: [
+          {from: 0, to: 1, length: 8, unit: 'cm'},
+          {from: 1, to: 2, length: 20, unit: 'mm'},
+        ],
+        circle: null,
+      },
+      {x0: 300, y0: 180, x1: 620, y1: 460}
+    );
+    expect(res?.ok).toBe(true);
+    const fig = renderScene(res!.scene!);
+    expect(fig.labels.every((l) => l === '')).toBe(true);
+    const edgesPx = measureRenderedEdgesPx(res!.scene!, res!.origin!);
+    expect(Math.abs(edgesPx.get('AB')! / edgesPx.get('BC')! - 4.0)).toBeLessThan(1e-2);
   });
 });
 

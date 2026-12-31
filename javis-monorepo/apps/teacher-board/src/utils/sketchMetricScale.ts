@@ -1640,3 +1640,190 @@ export async function resolveScaledSketchFromInk(
     analyzed,
   };
 }
+
+// ------------------------------------------------------------------ 5. Phân tích 1-Call từ Gemini Vision JSON
+
+export interface VisionGeometrySketchAnalysis {
+  is_geometry: boolean;
+  shape?: SketchShapeFamily;
+  vertices?: {label: string; x: number; y: number}[];
+  edges?: {from: number; to: number; length: number | null; unit: string}[];
+  circle?: {center_label: string; radius: number | null; diameter: number | null; unit: string} | null;
+}
+
+/**
+ * Chuyển kết quả JSON 1-call từ `/api/v1/canvas/analyze-geometry-sketch` thẳng sang
+ * `GeoScene` sắc nét, ĐÚNG TỈ LỆ THẬT, giữ đúng tên đỉnh giáo viên tự viết (`A, B, C...`)
+ * và KHÔNG phụ thuộc vào việc tách cụm nét tay dễ lỗi khi chữ chạm vào cạnh hình.
+ */
+export function solveScaledFromVisionAnalysis(
+  analysis: VisionGeometrySketchAnalysis,
+  inkBbox: {x0: number; y0: number; x1: number; y1: number}
+): MetricSolveResult | null {
+  if (!analysis || analysis.is_geometry === false || !analysis.shape) return null;
+
+  const w = Math.max(80, inkBbox.x1 - inkBbox.x0);
+  const h = Math.max(80, inkBbox.y1 - inkBbox.y0);
+  const center: Point = {x: (inkBbox.x0 + inkBbox.x1) * 0.5, y: (inkBbox.y0 + inkBbox.y1) * 0.5};
+  const diag = Math.hypot(w, h);
+
+  // ---- Đường tròn ----
+  if (analysis.shape === 'circle') {
+    const c = analysis.circle;
+    const rawUnit = (c?.unit || '').toLowerCase();
+    const isValidUnit = ['mm', 'cm', 'dm', 'm', 'dam', 'hm', 'km'].includes(rawUnit);
+    const hasDia = typeof c?.diameter === 'number' && c.diameter > 0;
+    const hasRad = typeof c?.radius === 'number' && c.radius > 0;
+    const rawVal = hasDia ? c!.diameter! : hasRad ? c!.radius! : 3;
+    const unit: MetricUnit = isValidUnit ? (rawUnit as MetricUnit) : 'cm';
+    const displayUnit: MetricUnit | '' = isValidUnit ? unitDisplayFor(unit) : '';
+    const valueCm = isValidUnit ? convertLengthToCm(rawVal, unit) : rawVal;
+    const role: 'radius' | 'diameter' = hasDia ? 'diameter' : 'radius';
+
+    const analyzed: AnalyzedSketchFrame = {
+      family: 'circle',
+      vertsBoard: [],
+      circle: {cx: center.x, cy: center.y, r: Math.min(w, h) * 0.42},
+      center,
+      bbox: inkBbox,
+      diag,
+      frameStrokes: [],
+      labelClusters: [],
+      baseEdgeIndex: 0,
+    };
+    const res = solveScaledSketchGeometry(
+      analyzed,
+      [
+        {
+          edgeIndex: 0,
+          parsed: {
+            value: rawVal,
+            unit,
+            valueCm,
+            displayUnit: hasDia || hasRad ? displayUnit : '',
+            role,
+            rawText: hasDia || hasRad ? `${rawVal} ${rawUnit}`.trim() : '',
+          },
+        },
+      ],
+      {showLabels: false}
+    );
+    if (res.ok && res.scene) {
+      if (!hasDia && !hasRad) {
+        res.scene.measures = [];
+      }
+      if (c?.center_label && parseVertexLabelText(c.center_label)) {
+        const lbl = parseVertexLabelText(c.center_label)!;
+        res.scene = applyTeacherVertexLabels(res.scene, [0, 1, 2], {0: lbl});
+      }
+    }
+    return res;
+  }
+
+  // ---- Đa giác (tam giác / tứ giác) ----
+  const rawVerts = analysis.vertices ?? [];
+  if (rawVerts.length !== 3 && rawVerts.length !== 4) return null;
+
+  const vertsBoard: Point[] = rawVerts.map((v) => ({
+    x: inkBbox.x0 + v.x * w,
+    y: inkBbox.y0 + v.y * h,
+  }));
+
+  // Sắp xếp đỉnh theo đúng chu trình ngược chiều kim đồng hồ trong hệ toán (y hướng lên),
+  // đồng thời giữ nguyên nhãn chữ cái và chỉ số gốc của từng đỉnh!
+  const cx0 = vertsBoard.reduce((s, p) => s + p.x, 0) / vertsBoard.length;
+  const cy0 = vertsBoard.reduce((s, p) => s + p.y, 0) / vertsBoard.length;
+  const indexed = vertsBoard.map((pt, origI) => ({
+    pt,
+    origI,
+    label: parseVertexLabelText(rawVerts[origI].label || '') ?? '',
+    ang: Math.atan2(-(pt.y - cy0), pt.x - cx0),
+  }));
+  indexed.sort((a, b) => a.ang - b.ang);
+
+  const orderedVerts = indexed.map((it) => it.pt);
+  const oldToNew = new Map<number, number>();
+  const vertexLabels: Record<number, string> = {};
+  indexed.forEach((it, newI) => {
+    oldToNew.set(it.origI, newI);
+    if (it.label) vertexLabels[newI] = it.label;
+  });
+
+  // Ánh xạ edge lengths từ chỉ số Vision sang chỉ số cạnh [0..n-1] của vòng `orderedVerts`
+  const n = orderedVerts.length;
+  const specs: EdgeLengthSpec[] = [];
+  for (const e of analysis.edges ?? []) {
+    if (typeof e.length !== 'number' || !Number.isFinite(e.length) || e.length <= 0) continue;
+    const u = oldToNew.get(e.from);
+    const v = oldToNew.get(e.to);
+    if (u === undefined || v === undefined || u === v) continue;
+    let edgeIdx = -1;
+    for (let k = 0; k < n; k++) {
+      const nxt = (k + 1) % n;
+      if ((k === u && nxt === v) || (k === v && nxt === u)) {
+        edgeIdx = k;
+        break;
+      }
+    }
+    if (edgeIdx < 0) continue;
+    const rawUnit = (e.unit || '').toLowerCase();
+    const isValidUnit = ['mm', 'cm', 'dm', 'm', 'dam', 'hm', 'km'].includes(rawUnit);
+    const unit: MetricUnit = isValidUnit ? (rawUnit as MetricUnit) : 'cm';
+    const displayUnit: MetricUnit | '' = isValidUnit ? unitDisplayFor(unit) : '';
+    const valueCm = isValidUnit ? convertLengthToCm(e.length, unit) : e.length;
+    specs.push({
+      edgeIndex: edgeIdx,
+      parsed: {
+        value: e.length,
+        unit,
+        valueCm,
+        displayUnit,
+        role: 'side',
+        rawText: `${e.length}${rawUnit ? ` ${rawUnit}` : ''}`,
+      },
+    });
+  }
+
+  const analyzed: AnalyzedSketchFrame = {
+    family: analysis.shape,
+    vertsBoard: orderedVerts,
+    center,
+    bbox: inkBbox,
+    diag,
+    frameStrokes: [],
+    labelClusters: [],
+    baseEdgeIndex: pickBaseEdgeIndex(orderedVerts),
+  };
+
+  // Nếu giáo viên có vẽ hình + nhãn A/B/C nhưng chưa ghi số đo cạnh nào: vẫn dựng hình sắc nét đúng dáng + tên đỉnh
+  if (specs.length === 0) {
+    const baseLen = dist(orderedVerts[analyzed.baseEdgeIndex], orderedVerts[(analyzed.baseEdgeIndex + 1) % n]);
+    const res = solveScaledSketchGeometry(
+      analyzed,
+      [
+        {
+          edgeIndex: analyzed.baseEdgeIndex,
+          parsed: {
+            value: Math.max(1, baseLen / 40),
+            unit: 'cm',
+            valueCm: Math.max(1, baseLen / 40),
+            displayUnit: '',
+            role: 'side',
+            rawText: '',
+          },
+        },
+      ],
+      {
+        showLabels: false,
+        vertexLabels: Object.keys(vertexLabels).length > 0 ? vertexLabels : undefined,
+      }
+    );
+    if (res.ok && res.scene) res.scene.measures = [];
+    return res;
+  }
+
+  return solveScaledSketchGeometry(analyzed, specs, {
+    showLabels: false,
+    vertexLabels: Object.keys(vertexLabels).length > 0 ? vertexLabels : undefined,
+  });
+}

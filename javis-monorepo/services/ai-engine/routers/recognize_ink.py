@@ -488,3 +488,251 @@ async def recognize_ink(request: Request):
     err_summary = global_key_pool.get_last_error_summary()
     detail_msg = f"vision_unavailable: {err_summary}" if err_summary else "vision_unavailable"
     raise HTTPException(status_code=503, detail=detail_msg)
+
+
+# ------------------------------------------------------------------
+# 1-Call Structured Geometry Sketch Analyzer
+# POST /api/v1/canvas/analyze-geometry-sketch
+# ------------------------------------------------------------------
+
+_ALLOWED_GEO_SHAPES = {
+    "triangle",
+    "triangle_right",
+    "triangle_isosceles",
+    "triangle_equilateral",
+    "rectangle",
+    "square",
+    "parallelogram",
+    "rhombus",
+    "trapezoid",
+    "trapezoid_right",
+    "trapezoid_isosceles",
+    "quadrilateral",
+    "circle",
+}
+_ALLOWED_GEO_UNITS = {"", "mm", "cm", "dm", "m", "dam", "hm", "km"}
+
+GEOMETRY_SKETCH_PROMPT = (
+    "Bạn là chuyên gia phân tích hình vẽ hình học phẳng viết tay trên bảng của giáo viên Việt Nam.\n"
+    "Hãy nhìn toàn bộ bức ảnh (chú ý chữ cái tên đỉnh như A, B, C, D, M, N, P... có thể vẽ hơi chạm vào góc hình,\n"
+    "và số đo cạnh như 3, 4, 5, 8 cm, 30 mm, 0,5 dm, 4 hm, 2 km có thể viết dưới hoặc bên cạnh cạnh, có hoặc không có đơn vị).\n"
+    "Nếu ảnh KHÔNG phải hình học phẳng (ví dụ chỉ là công thức đại số, đồ thị, mạch điện, chữ văn bản), trả về:\n"
+    '{"is_geometry": false}\n'
+    "Nếu là hình học phẳng (tam giác, hình chữ nhật, hình vuông, hình bình hành, hình thoi, hình thang, tứ giác, hoặc đường tròn), "
+    "trả về DUY NHẤT một JSON đúng định dạng sau:\n"
+    "{\n"
+    '  "is_geometry": true,\n'
+    '  "shape": "triangle_right",\n'
+    '  "vertices": [\n'
+    '    {"label": "A", "x": 0.25, "y": 0.72},\n'
+    '    {"label": "B", "x": 0.78, "y": 0.70},\n'
+    '    {"label": "C", "x": 0.25, "y": 0.22}\n'
+    "  ],\n"
+    '  "edges": [\n'
+    '    {"from": 0, "to": 1, "length": 4, "unit": ""},\n'
+    '    {"from": 0, "to": 2, "length": 3, "unit": ""},\n'
+    '    {"from": 1, "to": 2, "length": null, "unit": ""}\n'
+    "  ],\n"
+    '  "circle": null\n'
+    "}\n"
+    "Quy tắc BẮT BUỘC:\n"
+    '- "shape" thuộc: triangle | triangle_right | triangle_isosceles | triangle_equilateral | rectangle | square | parallelogram | rhombus | trapezoid | trapezoid_right | trapezoid_isosceles | quadrilateral | circle.\n'
+    '- "vertices": liệt kê các đỉnh theo ĐÚNG vòng quanh hình (3 đỉnh cho tam giác, 4 đỉnh cho tứ giác). Tọa độ x, y chuẩn hóa 0..1 trong ảnh (y tăng xuống dưới). '
+    'CHỈ điền "label" khi giáo viên THỰC SỰ có viết chữ cái đó ở đỉnh (ví dụ "A", "B", "C"); nếu không viết thì để "". KHÔNG tự bịa nhãn.\n'
+    '- "edges": liệt kê các cạnh nối (from, to) theo chỉ số trong vertices. "length" là số dương nếu cạnh đó có ghi số đo (ví dụ 3, 4, 5, 2.5), còn không ghi thì null. '
+    '"unit" là một trong "", "mm", "cm", "dm", "m", "dam", "hm", "km" (để "" nếu giáo viên chỉ viết số trần không kèm đơn vị).\n'
+    '- CẨN THẬN: chữ "B" ở góc đỉnh KHÔNG phải số "8"; chữ "O" ở tâm/đỉnh KHÔNG phải số "0"; chữ "C", "A", "B" chạm nhẹ vào góc vẫn là nhãn đỉnh!\n'
+    '- Nếu là đường tròn: để vertices=[], edges=[], và điền "circle": {"center_label": "O hoặc \"\"", "radius": số dương hoặc null, "diameter": số dương hoặc null, "unit": ""}.\n'
+    "Chỉ trả JSON thuần, không giải thích."
+)
+
+
+def parse_geometry_sketch_json(raw: str) -> Optional[Dict[str, Any]]:
+    """Trích và kiểm định chặt JSON trả về từ Gemini Vision cho `/analyze-geometry-sketch`."""
+    if not raw:
+        return None
+    m = re.search(r"\{.*\}", raw, re.DOTALL)
+    if not m:
+        return None
+    clean = re.sub(r",\s*([\}\]])", r"\1", m.group(0))
+    try:
+        data = json.loads(clean)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("is_geometry") is False:
+        return {"is_geometry": False}
+
+    shape = str(data.get("shape") or "").strip().lower()
+    if shape not in _ALLOWED_GEO_SHAPES:
+        return None
+
+    if shape == "circle":
+        circ_raw = data.get("circle") if isinstance(data.get("circle"), dict) else {}
+        clabel = str(circ_raw.get("center_label") or "").strip().replace("’", "'").replace("′", "'")
+        if not re.match(r"^[A-Z]'?$", clabel):
+            clabel = ""
+        unit = str(circ_raw.get("unit") or "").strip().lower()
+        if unit not in _ALLOWED_GEO_UNITS:
+            unit = ""
+        radius = None
+        diameter = None
+        try:
+            if circ_raw.get("radius") is not None:
+                rv = float(circ_raw["radius"])
+                if rv > 0 and rv <= 1e7:
+                    radius = rv
+        except (TypeError, ValueError):
+            pass
+        try:
+            if circ_raw.get("diameter") is not None:
+                dv = float(circ_raw["diameter"])
+                if dv > 0 and dv <= 1e7:
+                    diameter = dv
+        except (TypeError, ValueError):
+            pass
+        return {
+            "is_geometry": True,
+            "shape": "circle",
+            "vertices": [],
+            "edges": [],
+            "circle": {
+                "center_label": clabel,
+                "radius": radius,
+                "diameter": diameter,
+                "unit": unit,
+            },
+        }
+
+    verts_in = data.get("vertices")
+    if not isinstance(verts_in, list) or len(verts_in) not in (3, 4):
+        return None
+    vertices: List[Dict[str, Any]] = []
+    for item in verts_in:
+        if not isinstance(item, dict):
+            return None
+        lbl = str(item.get("label") or "").strip().replace("’", "'").replace("′", "'")
+        if not re.match(r"^[A-Z]'?$", lbl):
+            lbl = ""
+        x = _clamp01(item.get("x"), 0.5)
+        y = _clamp01(item.get("y"), 0.5)
+        vertices.append({"label": lbl, "x": round(x, 4), "y": round(y, 4)})
+
+    edges_in = data.get("edges") if isinstance(data.get("edges"), list) else []
+    edges: List[Dict[str, Any]] = []
+    n_v = len(vertices)
+    for item in edges_in:
+        if not isinstance(item, dict):
+            continue
+        try:
+            u = int(item.get("from", -1))
+            v = int(item.get("to", -1))
+        except (TypeError, ValueError):
+            continue
+        if not (0 <= u < n_v and 0 <= v < n_v and u != v):
+            continue
+        length_val = None
+        if item.get("length") is not None:
+            try:
+                lv = float(str(item["length"]).replace(",", "."))
+                if lv > 0 and lv <= 1e7:
+                    length_val = lv
+            except (TypeError, ValueError):
+                pass
+        unit = str(item.get("unit") or "").strip().lower()
+        if unit not in _ALLOWED_GEO_UNITS:
+            unit = ""
+        edges.append({"from": u, "to": v, "length": length_val, "unit": unit})
+
+    return {
+        "is_geometry": True,
+        "shape": shape,
+        "vertices": vertices,
+        "edges": edges,
+        "circle": None,
+    }
+
+
+def _analyze_geo_with_gemini(image_bytes: bytes, api_key: str) -> Optional[Dict[str, Any]]:
+    candidate_keys = global_key_pool.get_ordered_keys("gemini", extra_key=api_key)
+    if not candidate_keys and api_key:
+        candidate_keys = [api_key]
+    jpeg = prepare_image(image_bytes)
+    bad_keys: set = set()
+    for current_key, name in model_router.plan("vision", candidate_keys, GEMINI_MODELS, skip=bad_keys):
+        t_call = time.time()
+        try:
+            text = gemini_rest.generate_image(name, current_key, GEOMETRY_SKETCH_PROMPT, jpeg, _CALL_TIMEOUT_S, max_tokens=500)
+            model_router.note_latency(name, time.time() - t_call)
+            parsed = parse_geometry_sketch_json(text)
+            if parsed is not None:
+                global_key_pool.mark_success("gemini", current_key)
+                parsed["model"] = name
+                parsed["engine"] = "gemini"
+                return parsed
+        except Exception as e:
+            model_router.note_failure(current_key, name, e, time.time() - t_call)
+            if classify_error_cooldown(e)[0] == "auth_error":
+                global_key_pool.mark_failure("gemini", current_key, e)
+                bad_keys.add(current_key)
+    return None
+
+
+@router.post("/analyze-geometry-sketch")
+async def analyze_geometry_sketch(request: Request):
+    """Phân tích 1 lần duy nhất toàn bộ ảnh hình vẽ tay (đỉnh + cạnh + số đo + đơn vị)."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Body phải là JSON.")
+    b64 = (body.get("image_base64") or "").strip()
+    if "," in b64[:64]:
+        b64 = b64.split(",", 1)[1]
+    if not b64:
+        raise HTTPException(status_code=400, detail="Thiếu image_base64.")
+    try:
+        image_bytes = base64.b64decode(b64, validate=False)
+    except Exception:
+        raise HTTPException(status_code=400, detail="image_base64 không hợp lệ.")
+    if not PIL_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Máy chủ thiếu Pillow.")
+
+    req_gemini_key = (request.headers.get("x-gemini-api-key") or body.get("gemini_api_key") or "").strip().strip("'\"")
+    req_openrouter_key = (request.headers.get("x-openrouter-api-key") or body.get("openrouter_api_key") or "").strip().strip("'\"")
+    if not gemini_vision_enabled():
+        req_gemini_key = ""
+    ordered_gemini_keys = global_key_pool.get_ordered_keys("gemini", extra_key=req_gemini_key or None) if gemini_vision_enabled() else []
+    ordered_openrouter_keys = global_key_pool.get_ordered_keys("openrouter", extra_key=req_openrouter_key or None)
+    api_key = req_gemini_key or (ordered_gemini_keys[0] if ordered_gemini_keys else "")
+    openrouter_key = req_openrouter_key or (ordered_openrouter_keys[0] if ordered_openrouter_keys else "")
+
+    if not api_key and not openrouter_key:
+        raise HTTPException(status_code=503, detail="no_key")
+
+    if api_key:
+        fut = _POOL.submit(_analyze_geo_with_gemini, image_bytes, api_key)
+        try:
+            res = fut.result(timeout=_TIMEOUT_S)
+            if res is not None:
+                return res
+        except FuturesTimeout:
+            pass
+
+    if openrouter_key and openrouter_vision_enabled():
+        or_res = call_openrouter_vision(
+            prompt=GEOMETRY_SKETCH_PROMPT,
+            image_bytes=image_bytes,
+            pool=global_key_pool,
+            extra_key=openrouter_key or None,
+            timeout_s=min(_TIMEOUT_S, 11.0),
+        )
+        if or_res:
+            raw_text, model_used = or_res
+            parsed = parse_geometry_sketch_json(raw_text)
+            if parsed is not None:
+                parsed["model"] = model_used
+                parsed["engine"] = "openrouter"
+                return parsed
+
+    raise HTTPException(status_code=503, detail="vision_unavailable")

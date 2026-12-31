@@ -16,6 +16,8 @@ import {
   parseSketchLengthText,
   parseVertexLabelText,
   resolveScaledSketchFromInk,
+  solveScaledFromVisionAnalysis,
+  type VisionGeometrySketchAnalysis,
 } from '../../utils/sketchMetricScale';
 import { detectSolidSketch, detectPlaneShapeFromStrokes, frameStrokes, looksLikeHandwriting, recentSession, GEO_LIVE_IDLE_MS, GEO_LIVE_MIN_SIZE, detectCircleSketch, detectRoundSketch, ellipseStrokePoints, isShapeToolStroke, arrowStrokePoints, circleStrokePoints, recentShapeCluster, squareStrokePoints, triangleStrokePoints, type SketchWireGraph } from '../../utils/sketchSolid';
 import { buildSketchWire } from '../../utils/sketchWire';
@@ -716,7 +718,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             sketchMetricTimerRef.current = setTimeout(() => {
               sketchMetricTimerRef.current = null;
               if (!disposed) void wbMetricHandlerRef.current?.tryAutoScaleFromWhiteboard();
-            }, 1800);
+            }, 2600);
           } else if (msg.type === 'erase' && Array.isArray(msg.points)) {
             if (sketchMetricTimerRef.current) {
               clearTimeout(sketchMetricTimerRef.current);
@@ -925,11 +927,17 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             strokesRef.current = withoutLasso;
             setStrokes(withoutLasso);
 
-            // Trích xuất nhanh cục bộ:
-            // 1) Nếu là hình phác có ghi nhãn độ dài bên cạnh các cạnh → dựng lại ĐÚNG TỈ LỆ THẬT!
-            // 2) Nếu là hình trơn không có số đo → nắn sắc nét tại chỗ (< 20ms), KHÔNG tự bịa điểm A/B/O!
+            // Trích xuất hình học:
+            // Ưu tiên gọi 1 lần duy nhất `/api/v1/canvas/analyze-geometry-sketch` (Gemini Vision nhìn TOÀN BỘ hình + chữ A/B/C + số 3/4/5 cùng lúc,
+            // không lỗi khi chữ C/A/B chạm vào góc tam giác, không bắn 5-6 request lẻ, không nhầm B thành 8!).
+            // Nếu offline / không có khóa AI -> fallback về bộ tách nét cục bộ + beautifyGeometryStrokes.
             if (inkOnly.length > 0 && !looksLikeHandwriting(inkOnly)) {
-              if (analyzeSketchWithDimensions(inkOnly)) {
+              const hasLocalGeoHint =
+                !!analyzeSketchWithDimensions(inkOnly) ||
+                !!beautifyGeometryStrokes(inkOnly) ||
+                (detectSolidSketch(frameStrokes(inkOnly))?.confidence ?? 0) >= 0.72 ||
+                !!detectRoundSketch(frameStrokes(inkOnly));
+              if (hasLocalGeoHint) {
                 void (async () => {
                   const scaled = await wbMetricHandlerRef.current?.tryScaleEnclosedSketch(inkOnly);
                   if (disposed || scaled) return;
@@ -943,16 +951,6 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
                     setPassiveScanningBBox(null);
                   }
                 })();
-                return;
-              }
-              const beautified = beautifyGeometryStrokes(inkOnly);
-              if (beautified) {
-                setStrokes((prev) => [
-                  ...prev.filter((s) => !beautified.replaceIds.has(s.id)),
-                  ...beautified.strokes,
-                ]);
-                setPassiveBadge(null);
-                setPassiveScanningBBox(null);
                 return;
               }
               const shapeFrame = frameStrokes(inkOnly);
@@ -3924,6 +3922,43 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
       return false;
     },
     tryScaleEnclosedSketch: async (inkOnly: Stroke[]) => {
+      // 1) Kiến trúc 1-call Gemini Vision: gửi TRỌN VẸN ảnh cả vùng khoanh để AI thấy đúng A/B/C chạm góc & số 3/4/5 dưới cạnh
+      try {
+        const crop = await exportIsolatedWebp(inkOnly);
+        if (crop?.dataUrl) {
+          const url = `${apiBase() || ''}/api/v1/canvas/analyze-geometry-sketch`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_base64: crop.dataUrl }),
+          });
+          if (resp.ok) {
+            const analysis = (await resp.json()) as VisionGeometrySketchAnalysis;
+            if (analysis?.is_geometry) {
+              const bb = bboxOfStrokes(inkOnly);
+              const vRes = solveScaledFromVisionAnalysis(analysis, bb);
+              if (vRes?.ok && vRes.scene && vRes.origin) {
+                const dropIds = new Set(inkOnly.map((s) => s.id));
+                insertGeoFigure(vRes.scene, vRes.scene.parts.length - 1, vRes.scene.title, vRes.origin, dropIds, {
+                  fromInk: true,
+                  quiet: true,
+                  blank: true,
+                });
+                setPassiveBadge(null);
+                setPassiveScanningBBox(null);
+                return true;
+              }
+              if (vRes && !vRes.ok && (vRes.error === 'VIOLATES_TRIANGLE_INEQUALITY' || vRes.error === 'INVALID_TRAPEZOID_SIDES')) {
+                return true;
+              }
+            }
+          }
+        }
+      } catch {
+        /* offline / không có khóa AI -> rơi xuống fallback cục bộ bên dưới */
+      }
+
+      // 2) Fallback cục bộ (offline hoặc khi Vision không khả dụng)
       const res = await resolveScaledSketchFromInk(inkOnly, ocrSketchLengthCluster, {
         showLabels: false,
         ocrVertexCluster: ocrSketchVertexCluster,
