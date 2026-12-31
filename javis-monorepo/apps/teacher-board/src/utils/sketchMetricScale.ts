@@ -841,12 +841,12 @@ function centerOriginOnBoard(scene: GeoScene, targetCenter: Point): Point {
   let oy = targetCenter.y - cy;
 
   const placed = layoutGeo(scene, scene.parts.length - 1, {x: ox, y: oy});
-  const padX = 48;
-  const padY = 64;
+  const padX = 56;
+  const padY = 92; // Tránh thanh công cụ "1 / 1" và thanh tiêu đề hình đè ở mép trên bảng
   if (placed.ax < padX) ox += padX - placed.ax;
   if (placed.ax + placed.w > 1200 - padX) ox -= placed.ax + placed.w - (1200 - padX);
   if (placed.ay < padY) oy += padY - placed.ay;
-  if (placed.ay + placed.h > 675 - padY) oy -= placed.ay + placed.h - (675 - padY);
+  if (placed.ay + placed.h > 675 - 56) oy -= placed.ay + placed.h - (675 - 56);
   return {x: Math.round(ox), y: Math.round(oy)};
 }
 
@@ -1649,6 +1649,8 @@ export interface VisionGeometryConstruction {
   to_from: number;
   to_to: number;
   label: string;
+  /** Tên điểm xuất phát nếu là đường phụ cấp 2 (vd "H" khi kẻ HE ⊥ AC sau khi đã dựng AH ⊥ BC) */
+  from_label?: string;
 }
 
 export interface VisionGeometrySketchAnalysis {
@@ -1710,7 +1712,9 @@ function applyVisionConstructions(
   };
   let changed = false;
   for (const con of constructions) {
-    const fromN = nameOfRawIdx(con.from);
+    // Hỗ trợ đường phụ cấp 2: ưu tiên `from_label` nếu trùng với điểm đã dựng ở bước trước (vd "H" trong HE ⊥ AC)
+    const fromLabelClean = con.from_label ? parseVertexLabelText(con.from_label) : null;
+    const fromN = (fromLabelClean && sc.pts[fromLabelClean] ? fromLabelClean : null) ?? nameOfRawIdx(con.from);
     const aN = nameOfRawIdx(con.to_from);
     const bN = nameOfRawIdx(con.to_to);
     if (!fromN || !aN) continue;

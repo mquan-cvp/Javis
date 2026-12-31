@@ -927,147 +927,150 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             strokesRef.current = withoutLasso;
             setStrokes(withoutLasso);
 
-            // Trích xuất hình học:
-            // Ưu tiên gọi 1 lần duy nhất `/api/v1/canvas/analyze-geometry-sketch` (Gemini Vision nhìn TOÀN BỘ hình + chữ A/B/C + số 3/4/5 cùng lúc,
-            // không lỗi khi chữ C/A/B chạm vào góc tam giác, không bắn 5-6 request lẻ, không nhầm B thành 8!).
-            // Nếu offline / không có khóa AI -> fallback về bộ tách nét cục bộ + beautifyGeometryStrokes.
-            if (inkOnly.length > 0 && !looksLikeHandwriting(inkOnly)) {
-              const hasLocalGeoHint =
-                !!analyzeSketchWithDimensions(inkOnly) ||
-                !!beautifyGeometryStrokes(inkOnly) ||
-                (detectSolidSketch(frameStrokes(inkOnly))?.confidence ?? 0) >= 0.72 ||
-                !!detectRoundSketch(frameStrokes(inkOnly));
-              if (hasLocalGeoHint) {
-                void (async () => {
-                  const scaled = await wbMetricHandlerRef.current?.tryScaleEnclosedSketch(inkOnly);
-                  if (disposed || scaled) return;
-                  const beautified = beautifyGeometryStrokes(inkOnly);
-                  if (beautified) {
-                    setStrokes((prev) => [
-                      ...prev.filter((s) => !beautified.replaceIds.has(s.id)),
-                      ...beautified.strokes,
-                    ]);
-                    setPassiveBadge(null);
-                    setPassiveScanningBBox(null);
-                  }
-                })();
+            // Helper chạy luồng công thức / STEM (M4->M5->M6) khi không phải hình học
+            const runStemPipelineFallback = () => {
+              const localRec = inkOnly.length > 0 ? recognizeLocal(inkOnly) : null;
+              const extractedText = localRec?.lines.map((l) => l.text).join(' ').trim() || '';
+              const extractedLatex = localRec?.lines.map((l) => l.latex).join(' ').trim() || '';
+              const solidSketch = inkOnly.length >= 3 ? detectSolidSketch(inkOnly) : null;
+              const localBp = (extractedLatex || extractedText)
+                ? matchInstantStemBlueprint(extractedLatex || extractedText)
+                : null;
+              const localConf = localRec?.confidence || (localBp ? 0.85 : 0);
+
+              const localExpr = (extractedLatex || extractedText).trim();
+              const clearLocalFormula =
+                localConf >= 0.8 &&
+                localExpr.length >= 3 &&
+                /(?:=|\^|->|→|\b(?:sin|cos|tan|sqrt)\b|[a-z]\s*[+-]\s*[a-z0-9])/i.test(localExpr);
+              if (localBp && localConf >= 0.8) {
+                console.debug('[JavisLasso]', { stage: 'stem_local', strokeCount: inkOnly.length, branch: 'instant_bp', result: localBp.templateId });
+                if (msg.bbox) {
+                  const spot = computeBadgePosition(msg.bbox, 560, 360);
+                  setHoloPosition({
+                    x: Math.max(10, Math.min(630, spot.x)),
+                    y: Math.max(HOLO_TOP, Math.min(290, spot.y)),
+                  });
+                }
+                setDisplayMode('HOLOGRAM');
+                setActiveBlueprint(localBp);
+                setPassiveBadge(null);
                 return;
               }
-              const shapeFrame = frameStrokes(inkOnly);
-              const isRound3D = !!detectRoundSketch(shapeFrame);
-              const isSolid3D = (detectSolidSketch(shapeFrame)?.confidence ?? 0) >= 0.72;
-              if (isRound3D || isSolid3D) {
-                if (liveConvertRef.current?.(inkOnly, false)) {
-                  setPassiveBadge(null);
+              if (clearLocalFormula && !solidSketch) {
+                console.debug('[JavisLasso]', { stage: 'stem_local', strokeCount: inkOnly.length, branch: 'formula', result: localExpr });
+                voiceSyncRef.current?.visualizeText(localExpr);
+                return;
+              }
+
+              const needsVisionOcr = inkOnly.length > 0 && (!localBp || localConf < 0.85) && !solidSketch;
+              void (async () => {
+                let roiImageBase64: string | null = null;
+                if (needsVisionOcr) {
+                  if (!disposed && msg.bbox) setPassiveScanningBBox(msg.bbox);
+                  try {
+                    const crop = await exportIsolatedWebp(inkOnly);
+                    roiImageBase64 = crop?.dataUrl || null;
+                  } catch {
+                    roiImageBase64 = null;
+                  }
+                }
+                const evalUrl = `${apiBase() || ''}/api/v1/javis/pipeline/evaluate`;
+                try {
+                  const resp = await fetch(evalUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      trace_id: msg.trace_id,
+                      gesture_id: msg.gesture_id,
+                      channel: 'default',
+                      gesture_confidence: Number(msg.gesture_confidence || 0.85),
+                      roi_bbox: msg.bbox,
+                      polygon: msg.polygon,
+                      is_empty_region: false,
+                      stroke_count: enclosed.length,
+                      extracted_text: extractedText,
+                      extracted_latex: extractedLatex,
+                      detected_shape: solidSketch?.kind || null,
+                      local_template_id: localBp?.templateId || null,
+                      local_confidence: localConf,
+                      roi_image_base64: roiImageBase64,
+                      m2_latency_ms: Number(msg.m2_latency_ms || 0),
+                      m3_latency_ms: Number(msg.m3_latency_ms || 0),
+                    }),
+                  });
+                  const decisionEvt: JavisM6DecisionEvent | null = resp.ok ? await resp.json() : null;
+                  if (disposed) return;
                   setPassiveScanningBBox(null);
+                  console.debug('[JavisLasso]', { stage: 'm6_evaluate', strokeCount: inkOnly.length, branch: 'stem_pipeline', result: decisionEvt?.decision ?? 'null' });
+                  if (!decisionEvt) return;
+                  if (decisionEvt.decision === 'SHOW_BADGE' && decisionEvt.candidates?.length > 0) {
+                    const primary = decisionEvt.candidates[0];
+                    const autoBp = resolveBlueprintForModel(primary, decisionEvt.extracted_label);
+                    if (autoBp) {
+                      const spot = computeBadgePosition(decisionEvt.roi_bbox, 560, 360);
+                      setHoloPosition({
+                        x: Math.max(10, Math.min(630, spot.x)),
+                        y: Math.max(HOLO_TOP, Math.min(290, spot.y)),
+                      });
+                      setDisplayMode('HOLOGRAM');
+                      setActiveBlueprint(autoBp);
+                      setPassiveBadge(null);
+                      sendBadgeFeedback(decisionEvt, 'CONFIRMED', primary.model_id);
+                    } else {
+                      setPassiveBadge(decisionEvt);
+                    }
+                  } else if (decisionEvt.decision === 'CANCEL_SUGGESTION') {
+                    setPassiveBadge(null);
+                  } else if (decisionEvt.extracted_label && decisionEvt.extracted_label.trim().length >= 2) {
+                    voiceSyncRef.current?.visualizeText(decisionEvt.extracted_label.trim());
+                  }
+                } catch {
+                  if (!disposed) setPassiveScanningBBox(null);
+                }
+              })();
+            };
+
+            // Trích xuất hình học:
+            // BỎ chốt chặn `hasLocalGeoHint` cũ (từng làm tam giác có 3 vạch bằng nhau |, chữ A/B/C, 3cm, AH/HE bị đá văng ra ngoài im lặng!).
+            // Luôn ưu tiên gọi 1 lần duy nhất `/api/v1/canvas/analyze-geometry-sketch` khi khoanh cụm nét hình (không phải chữ thuần).
+            // Nếu AI xác nhận is_geometry=false hoặc offline -> tự fallback beautifyGeometryStrokes rồi M4->M5->M6.
+            if (inkOnly.length >= 2 && !looksLikeHandwriting(inkOnly)) {
+              console.debug('[JavisLasso]', { stage: 'dispatch', strokeCount: inkOnly.length, branch: 'vision_geometry_first', result: 'pending' });
+              void (async () => {
+                const scaled = await wbMetricHandlerRef.current?.tryScaleEnclosedSketch(inkOnly);
+                if (disposed) return;
+                if (scaled) {
+                  console.debug('[JavisLasso]', { stage: 'done', strokeCount: inkOnly.length, branch: 'geometry_scaled', result: 'ok' });
                   return;
                 }
-              }
-            }
-
-            const localRec = inkOnly.length > 0 ? recognizeLocal(inkOnly) : null;
-            const extractedText = localRec?.lines.map((l) => l.text).join(' ').trim() || '';
-            const extractedLatex = localRec?.lines.map((l) => l.latex).join(' ').trim() || '';
-            const solidSketch = inkOnly.length >= 3 ? detectSolidSketch(inkOnly) : null;
-            const localBp = (extractedLatex || extractedText)
-              ? matchInstantStemBlueprint(extractedLatex || extractedText)
-              : null;
-            const localConf = localRec?.confidence || (localBp ? 0.85 : 0);
-
-            // Nhánh siêu nhanh cục bộ (< 30ms, 0 độ trễ mạng): nếu đã nhận diện rõ mô hình hoặc công thức toán/hóa
-            // thì trực quan NGAY LẬP TỨC, không chờ gọi HTTP/Cloud OCR!
-            const localExpr = (extractedLatex || extractedText).trim();
-            const clearLocalFormula =
-              localConf >= 0.8 &&
-              localExpr.length >= 3 &&
-              /(?:=|\^|->|→|\b(?:sin|cos|tan|sqrt)\b|[a-z]\s*[+-]\s*[a-z0-9])/i.test(localExpr);
-            if (localBp && localConf >= 0.8) {
-              if (msg.bbox) {
-                const spot = computeBadgePosition(msg.bbox, 560, 360);
-                setHoloPosition({
-                  x: Math.max(10, Math.min(630, spot.x)),
-                  y: Math.max(HOLO_TOP, Math.min(290, spot.y)),
-                });
-              }
-              setDisplayMode('HOLOGRAM');
-              setActiveBlueprint(localBp);
-              setPassiveBadge(null);
-              return;
-            }
-            if (clearLocalFormula && !solidSketch) {
-              voiceSyncRef.current?.visualizeText(localExpr);
-              return;
-            }
-
-            const needsVisionOcr = inkOnly.length > 0 && (!localBp || localConf < 0.85) && !solidSketch;
-
-            void (async () => {
-              let roiImageBase64: string | null = null;
-              if (needsVisionOcr) {
-                if (!disposed && msg.bbox) setPassiveScanningBBox(msg.bbox);
-                try {
-                  const crop = await exportIsolatedWebp(inkOnly);
-                  roiImageBase64 = crop?.dataUrl || null;
-                } catch {
-                  roiImageBase64 = null;
-                }
-              }
-
-              const evalUrl = `${apiBase() || ''}/api/v1/javis/pipeline/evaluate`;
-              try {
-                const resp = await fetch(evalUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    trace_id: msg.trace_id,
-                    gesture_id: msg.gesture_id,
-                    channel: 'default',
-                    gesture_confidence: Number(msg.gesture_confidence || 0.85),
-                    roi_bbox: msg.bbox,
-                    polygon: msg.polygon,
-                    is_empty_region: false,
-                    stroke_count: enclosed.length,
-                    extracted_text: extractedText,
-                    extracted_latex: extractedLatex,
-                    detected_shape: solidSketch?.kind || null,
-                    local_template_id: localBp?.templateId || null,
-                    local_confidence: localConf,
-                    roi_image_base64: roiImageBase64,
-                    m2_latency_ms: Number(msg.m2_latency_ms || 0),
-                    m3_latency_ms: Number(msg.m3_latency_ms || 0),
-                  }),
-                });
-                const decisionEvt: JavisM6DecisionEvent | null = resp.ok ? await resp.json() : null;
-                if (disposed) return;
-                setPassiveScanningBBox(null);
-                if (!decisionEvt) return;
-                if (decisionEvt.decision === 'SHOW_BADGE' && decisionEvt.candidates?.length > 0) {
-                  // Tự động mở mô hình trực quan ngay sau khi nhận diện xong, không cần chạm xác nhận
-                  const primary = decisionEvt.candidates[0];
-                  const autoBp = resolveBlueprintForModel(primary, decisionEvt.extracted_label);
-                  if (autoBp) {
-                    const spot = computeBadgePosition(decisionEvt.roi_bbox, 560, 360);
-                    setHoloPosition({
-                      x: Math.max(10, Math.min(630, spot.x)),
-                      y: Math.max(HOLO_TOP, Math.min(290, spot.y)),
-                    });
-                    setDisplayMode('HOLOGRAM');
-                    setActiveBlueprint(autoBp);
-                    setPassiveBadge(null);
-                    sendBadgeFeedback(decisionEvt, 'CONFIRMED', primary.model_id);
-                  } else {
-                    setPassiveBadge(decisionEvt);
-                  }
-                } else if (decisionEvt.decision === 'CANCEL_SUGGESTION') {
+                const beautified = beautifyGeometryStrokes(inkOnly);
+                if (beautified) {
+                  setStrokes((prev) => [
+                    ...prev.filter((s) => !beautified.replaceIds.has(s.id)),
+                    ...beautified.strokes,
+                  ]);
                   setPassiveBadge(null);
-                } else if (decisionEvt.extracted_label && decisionEvt.extracted_label.trim().length >= 2) {
-                  // Vision OCR đã nhận diện được chữ/công thức ngoài 20 mẫu MVP của M5 (bỏ qua 1 ký tự đơn lẻ như "O" để tránh mở nhầm đồ thị)
-                  voiceSyncRef.current?.visualizeText(decisionEvt.extracted_label.trim());
+                  setPassiveScanningBBox(null);
+                  console.debug('[JavisLasso]', { stage: 'done', strokeCount: inkOnly.length, branch: 'beautify_fallback', result: beautified.label });
+                  return;
                 }
-              } catch {
-                if (!disposed) setPassiveScanningBBox(null);
-              }
-            })();
+                const shapeFrame = frameStrokes(inkOnly);
+                if (detectRoundSketch(shapeFrame) || (detectSolidSketch(shapeFrame)?.confidence ?? 0) >= 0.72) {
+                  if (liveConvertRef.current?.(inkOnly, false)) {
+                    setPassiveBadge(null);
+                    setPassiveScanningBBox(null);
+                    console.debug('[JavisLasso]', { stage: 'done', strokeCount: inkOnly.length, branch: 'solid_3d', result: 'ok' });
+                    return;
+                  }
+                }
+                console.debug('[JavisLasso]', { stage: 'fallback', strokeCount: inkOnly.length, branch: 'stem_pipeline', result: 'non_geometry' });
+                runStemPipelineFallback();
+              })();
+              return;
+            }
+
+            runStemPipelineFallback();
           }
         } catch {
           /* bỏ qua gói tin không hợp lệ */

@@ -545,10 +545,12 @@ GEOMETRY_SKETCH_PROMPT = (
     '- "edges": liệt kê các cạnh nối (from, to) theo chỉ số trong vertices. "length" là số dương nếu cạnh đó có ghi số đo (ví dụ 3, 4, 5, 2.5), còn không ghi thì null. '
     '"unit" là một trong "", "mm", "cm", "dm", "m", "dam", "hm", "km" (để "" nếu giáo viên chỉ viết số trần không kèm đơn vị).\n'
     '- CẨN THẬN: chữ "B" ở góc đỉnh KHÔNG phải số "8"; chữ "O" ở tâm/đỉnh KHÔNG phải số "0"; chữ "C", "A", "B" chạm nhẹ vào góc vẫn là nhãn đỉnh!\n'
+    '- CẨN THẬN VẠCH BẰNG NHAU: các vạch ngắn (|, ||) cắt ngang cạnh tam giác/tứ giác là KÝ HIỆU CẠNH BẰNG NHAU (ví dụ 3 vạch cắt 3 cạnh tam giác -> shape = "triangle_equilateral"; 2 vạch cắt 2 cạnh bên -> "triangle_isosceles"), KHÔNG phải cạnh hình thừa hay chữ cái!\n'
     '- "constructions": liệt kê đường phụ vẽ BÊN TRONG hình (nếu không có thì để []):\n'
     '  * Đường cao (có ký hiệu góc vuông hoặc thẳng góc xuống cạnh đối): {"kind": "altitude", "from": chỉ_số_đỉnh, "to_from": đỉnh_đầu_cạnh, "to_to": đỉnh_cuối_cạnh, "label": "H hoặc \\"\\""}.\n'
     '  * Trung tuyến (có vạch bằng nhau hoặc cắt giữa cạnh): {"kind": "median", "from": chỉ_số_đỉnh, "to_from": đỉnh_đầu_cạnh, "to_to": đỉnh_cuối_cạnh, "label": "M hoặc \\"\\""}.\n'
     '  * Đường chéo / đoạn nối 2 đỉnh: {"kind": "segment", "from": chỉ_số_đỉnh_1, "to_from": chỉ_số_đỉnh_2, "to_to": chỉ_số_đỉnh_2, "label": ""}.\n'
+    '  * Đường cao cấp 2 (kẻ từ điểm phụ vừa dựng ở bước trước, ví dụ sau khi có AH ⊥ BC thì kẻ HE ⊥ AC): {"kind": "altitude", "from": 0, "from_label": "H", "to_from": đỉnh_đầu_cạnh, "to_to": đỉnh_cuối_cạnh, "label": "E"}.\n'
     '  * CHỈ điền "label" (ví dụ "H", "M") khi giáo viên thực sự viết chữ đó ở chân đường phụ.\n'
     '- Nếu là đường tròn: để vertices=[], edges=[], và điền "circle": {"center_label": "O hoặc \"\"", "radius": số dương hoặc null, "diameter": số dương hoặc null, "unit": ""}.\n'
     "Chỉ trả JSON thuần, không giải thích."
@@ -672,7 +674,13 @@ def parse_geometry_sketch_json(raw: str) -> Optional[Dict[str, Any]]:
         clbl = str(item.get("label") or "").strip().replace("’", "'").replace("′", "'")
         if not re.match(r"^[A-Z]'?$", clbl):
             clbl = ""
-        constructions.append({"kind": kind, "from": fi, "to_from": t1, "to_to": t2, "label": clbl})
+        flbl = str(item.get("from_label") or "").strip().replace("’", "'").replace("′", "'")
+        if not re.match(r"^[A-Z]'?$", flbl):
+            flbl = ""
+        entry = {"kind": kind, "from": fi, "to_from": t1, "to_to": t2, "label": clbl}
+        if flbl:
+            entry["from_label"] = flbl
+        constructions.append(entry)
 
     return {
         "is_geometry": True,
