@@ -715,7 +715,7 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
             sketchMetricTimerRef.current = setTimeout(() => {
               sketchMetricTimerRef.current = null;
               if (!disposed) void wbMetricHandlerRef.current?.tryAutoScaleFromWhiteboard();
-            }, 900);
+            }, 1800);
           } else if (msg.type === 'erase' && Array.isArray(msg.points)) {
             if (sketchMetricTimerRef.current) {
               clearTimeout(sketchMetricTimerRef.current);
@@ -3749,13 +3749,21 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
   };
 
   const ocrSketchLengthCluster = async (clusterStrokes: Stroke[]): Promise<string | null> => {
-    // 1) Thử bộ nhận diện chữ viết tay cục bộ (< 15ms, offline)
+    let localUnitlessFallback: string | null = null;
+    // 1) Thử bộ nhận diện chữ viết tay cục bộ (< 15ms, offline):
+    //    - Có đơn vị rõ ràng (cm, mm, dm, m, dam, hm, km): dùng ngay.
+    //    - Số trần không đơn vị (3, 4, 5): chỉ dùng ngay nếu độ tin cậy cao (>= 0.85), còn lại hỏi Gemini Vision để tránh nhầm B→8, 4→rác.
     try {
       const local = recognizeLocal(clusterStrokes);
       for (const line of local.lines) {
-        const cands = [line.text, line.latex, ...(line.alternatives ?? []).map((a) => a.text)];
-        for (const c of cands) {
-          if (c && parseSketchLengthText(c, { allowUnitless: true })) return c;
+        if (line.text && parseSketchLengthText(line.text)) return line.text;
+        if (line.latex && parseSketchLengthText(line.latex)) return line.latex;
+        for (const alt of line.alternatives ?? []) {
+          if (alt.text && parseSketchLengthText(alt.text)) return alt.text;
+        }
+        if (line.text && parseSketchLengthText(line.text, { allowUnitless: true })) {
+          if ((line.confidence ?? 0) >= 0.85) return line.text;
+          if (!localUnitlessFallback) localUnitlessFallback = line.text;
         }
       }
     } catch {
@@ -3774,11 +3782,12 @@ export const SmartboardCanvas: React.FC<SmartboardCanvasProps> = ({
         }
         const joined = aiRes.lines.map((l) => l.text).join(' ').trim();
         if (joined && parseSketchLengthText(joined, { allowUnitless: true })) return joined;
+        return null; // AI Vision đã đọc nhưng không phải số độ dài (vd: chữ cái A/B/C) -> không dùng fallback đoán bừa!
       }
     } catch {
       /* offline hoặc không cấu hình khóa AI */
     }
-    return null;
+    return localUnitlessFallback;
   };
 
   wbMetricHandlerRef.current = {

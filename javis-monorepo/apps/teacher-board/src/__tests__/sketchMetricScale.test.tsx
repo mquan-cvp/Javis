@@ -869,7 +869,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of [...rectStrokes, ...botLbl, ...rightLbl]) {
         sendStrokeOverWs(ws!, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1900);
     });
 
     // Kiểm tra hình dựng xuất hiện ngay trên SmartboardCanvas
@@ -988,7 +988,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of [...tri, ...botLbl]) {
         sendStrokeOverWs(ws, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1900);
     });
 
     let measures = Array.from(container.querySelectorAll('[data-testid="geo-pinned-measure"]')).map((el) =>
@@ -1017,7 +1017,7 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
       for (const st of leftLbl) {
         sendStrokeOverWs(ws, st.id, st.points);
       }
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1900);
     });
 
     measures = Array.from(container.querySelectorAll('[data-testid="geo-pinned-measure"]')).map((el) =>
@@ -1087,6 +1087,42 @@ describe('Nhóm 6 — E2E SmartboardCanvas nhận nét vẽ phác + độ dài c
     expect(Math.abs(lens[0] / lens[2] - 0.6)).toBeLessThan(1e-2);
     expect(Math.abs(lens[1] / lens[2] - 0.8)).toBeLessThan(1e-2);
     expect(resolved!.scene!.title).toBe('Tam giác vuông');
+  });
+
+  it('6.06: chữ cái B ở góc đỉnh bị OCR nhầm thành "8" vẫn bị loại bởi bộ lọc vertex -> giữ đúng tam giác vuông 3:4', async () => {
+    const tri = polygonStrokes('vtx-tri', [
+      {x: 350, y: 430},
+      {x: 570, y: 430},
+      {x: 350, y: 210},
+    ]);
+    const lbl3 = labelBlobStrokes('vtx-3', 310, 320); // giữa cạnh trái AC
+    const lbl4 = labelBlobStrokes('vtx-4', 460, 465); // giữa cạnh đáy AB
+    const lblA = labelBlobStrokes('vtx-A', 325, 455); // góc A
+    const lblB = labelBlobStrokes('vtx-B', 595, 455); // góc B (giả lập OCR đọc nhầm thành '8'!)
+    const lblC = labelBlobStrokes('vtx-C', 345, 175); // góc C
+
+    const analyzed = analyzeSketchWithDimensions([...tri, ...lbl3, ...lbl4, ...lblA, ...lblB, ...lblC])!;
+    const bCluster = analyzed.labelClusters.find((c) => c.strokes.some((s) => s.id.startsWith('vtx-B')))!;
+    expect(bCluster.role).toBe('vertex');
+
+    const resolved = await resolveScaledSketchFromInk(
+      [...tri, ...lbl3, ...lbl4, ...lblA, ...lblB, ...lblC],
+      async (cl) => {
+        if (cl.some((s) => s.id.startsWith('vtx-3'))) return '3';
+        if (cl.some((s) => s.id.startsWith('vtx-4'))) return '4';
+        if (cl.some((s) => s.id.startsWith('vtx-B'))) return '8'; // giả lập lỗi OCR B -> 8!
+        return null;
+      }
+    );
+
+    expect(resolved).not.toBeNull();
+    expect(resolved!.ok).toBe(true);
+    const edgesPx = measureRenderedEdgesPx(resolved!.scene!, resolved!.origin!);
+    const measures = (resolved!.scene!.measures ?? []).map((m) => m.valueCm);
+    expect(measures).toContain(3);
+    expect(measures).toContain(4);
+    expect(measures).not.toContain(8);
+    expect(Math.abs(edgesPx.get('CA')! / edgesPx.get('AB')! - 3 / 4)).toBeLessThan(1e-2);
   });
 });
 

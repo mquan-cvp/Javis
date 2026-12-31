@@ -50,6 +50,8 @@ export interface LabelCluster {
   /** Cạnh gần nhất (chỉ số 0..n-1 trên đa giác, hoặc 0 cho đường tròn) */
   edgeIndex: number;
   distToEdge: number;
+  /** Phân loại hình học: 'vertex' = nhãn đỉnh nằm sát góc (A, B, C), 'edge' = độ dài cạnh nằm gần giữa cạnh */
+  role?: 'edge' | 'vertex';
 }
 
 export type SketchShapeFamily =
@@ -483,6 +485,8 @@ function clusterAnnotationStrokes(
     let bestEdge = -1;
     let bestScore = Infinity;
     let bestDist = Infinity;
+    let bestT = 0.5;
+    let bestMidDist = Infinity;
 
     for (let ei = 0; ei < n; ei++) {
       const A = vertsBoard[ei];
@@ -502,10 +506,21 @@ function clusterAnnotationStrokes(
         bestScore = score;
         bestEdge = ei;
         bestDist = seg.d;
+        bestT = seg.t;
+        bestMidDist = dist(center, mid);
       }
     }
 
     if (bestEdge >= 0 && bestDist <= maxAttachDist) {
+      let minVertDist = Infinity;
+      for (const v of vertsBoard) {
+        const dv = dist(center, v);
+        if (dv < minVertDist) minVertDist = dv;
+      }
+      const isVertexLabel =
+        bestT < 0.14 ||
+        bestT > 0.86 ||
+        (minVertDist < bestMidDist * 0.88 && minVertDist < diag * 0.34);
       clusters.push({
         id: `lbl-${cid++}`,
         strokes,
@@ -513,6 +528,7 @@ function clusterAnnotationStrokes(
         center,
         edgeIndex: bestEdge,
         distToEdge: bestDist,
+        role: isVertexLabel ? 'vertex' : 'edge',
       });
     }
   }
@@ -1486,6 +1502,8 @@ export async function resolveScaledSketchFromInk(
   const usedIds = new Set<string>(analyzed.frameStrokes.map((s) => s.id));
 
   for (const cluster of analyzed.labelClusters) {
+    // Bỏ qua nhãn nằm sát góc đỉnh (A, B, C, D) để không bao giờ nhận nhầm chữ B thành số 8 hay O thành 0
+    if (cluster.role === 'vertex') continue;
     const raw = await ocrCluster(cluster.strokes);
     if (!raw) continue;
     const parsed = parseSketchLengthText(raw, {allowUnitless: true});
