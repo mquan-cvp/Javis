@@ -658,8 +658,10 @@ export const InlineShape: React.FC<Props> = ({stroke, boardScale, picked, onChan
                   const p0 = sc.pts[m.pts[0]];
                   const p1 = sc.pts[m.pts[1]];
                   if (p0 && p1) {
-                    const distVal = Math.hypot(p0[0] - p1[0], p0[1] - p1[1], p0[2] - p1[2]);
-                    const numText = String(+distVal.toFixed(3)).replace('.', ',');
+                    const distCm = Math.hypot(p0[0] - p1[0], p0[1] - p1[1], p0[2] - p1[2]);
+                    const div = m.unit === 'km' ? 100000 : m.unit === 'hm' ? 10000 : m.unit === 'dam' ? 1000 : 1;
+                    const shownVal = distCm / div;
+                    const numText = String(+shownVal.toFixed(3)).replace('.', ',');
                     val = m.unit ? `${numText} ${m.unit}` : numText;
                   }
                 } else {

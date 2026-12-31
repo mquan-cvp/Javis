@@ -228,12 +228,19 @@ export function expandSymbols(t0: string): string {
   // ---- cung: "⌢BC nhỏ" (cleanHandwritten đã đổi "⌢BC" → "cung BC")
   t = t.replace(re(`cung\\s*(${SEG})\\s*(nhỏ|lớn)(?![\\p{L}])`), 'cung $2 $1');
 
-  // ---- đường tròn ghi tắt: quy đổi đơn vị mm/dm/m → cm ngay trong dấu ngoặc (O; 30 mm) → (O; 3)
+  // ---- đường tròn ghi tắt: quy đổi đủ 7 đơn vị hệ mét → cm ngay trong dấu ngoặc (O; 30 mm) → (O; 3), (O; 2 km) → (O; 200000)
   t = t.replace(
-    re(`(\\(\\s*${PT}\\s*[;,]\\s*(?:[Rr]\\s*=\\s*)?)(\\d+(?:[.,]\\d+)?)\\s*(cm|dm|mm|m)\\s*\\)`),
+    re(`(\\(\\s*${PT}\\s*[;,]\\s*(?:[Rr]\\s*=\\s*)?)(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|dm|dam|hm|km|m)\\s*\\)`),
     (_m: string, head: string, numStr: string, unit: string) => {
       const v = parseFloat(numStr.replace(',', '.'));
-      const factor = unit === 'mm' ? 0.1 : unit === 'dm' ? 10 : unit === 'm' ? 100 : 1;
+      const factor =
+        unit === 'mm' ? 0.1
+        : unit === 'dm' ? 10
+        : unit === 'm' ? 100
+        : unit === 'dam' ? 1000
+        : unit === 'hm' ? 10000
+        : unit === 'km' ? 100000
+        : 1;
       const cm = Number((v * factor).toFixed(6));
       return `${head}${cm})`;
     },

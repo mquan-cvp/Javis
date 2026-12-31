@@ -70,7 +70,7 @@ export function extractPointNames(text: string): Set<string> {
   const norm = normalizeProblem(text);
   const pts = new Set<string>();
   // Loại bỏ đơn vị / ký hiệu độ dài chuẩn trước khi lấy tên điểm
-  const cleaned = norm.replace(/\b(?:cm|dm|mm|sin|cos|tan)\b/gi, ' ').replace(/(?<![A-Za-z])R\s*=/g, ' ');
+  const cleaned = norm.replace(/\b(?:cm|dm|mm|dam|hm|km|sin|cos|tan)\b/gi, ' ').replace(/(?<![A-Za-z])R\s*=/g, ' ');
   for (const m of cleaned.matchAll(/[A-Z]'?/g)) {
     pts.add(m[0]);
   }
@@ -403,8 +403,8 @@ export function applyVoiceGeometryStep(
       // hoặc nối 2 điểm đã có đoạn nối trên hình (vd "nối A và H" sau khi H là chân đường cao từ A) → vẫn coi là đã xử lý hợp lệ
       const normUtter = normalizeProblem(text);
       const isIdempotentCmd =
-        /(?<![A-Za-z'])[A-Z]'?[A-Z]'?\s*=\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m)?(?![\p{L}A-Za-z'°])/u.test(normUtter) ||
-        /(?:bán kính|đường kính|cạnh)\s*(?:=|bằng|dài)?\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m)?/iu.test(normUtter) ||
+        /(?<![A-Za-z'])[A-Z]'?[A-Z]'?\s*=\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|dam|hm|km|m)?(?![\p{L}A-Za-z'°])/u.test(normUtter) ||
+        /(?:bán kính|đường kính|cạnh)\s*(?:=|bằng|dài)?\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|dam|hm|km|m)?/iu.test(normUtter) ||
         /(?:nối|kẻ|vẽ)\s+(?:đoạn\s+|đường\s+)?(?:(?:điểm\s+)?[A-Z]'?\s*(?:và|với|,)\s*(?:điểm\s+)?[A-Z]'?|[A-Z]'?[A-Z]'?)/iu.test(normUtter);
       if (isIdempotentCmd) {
         return {handled: true, figures: existing, replaceIds: [], upsert: []};

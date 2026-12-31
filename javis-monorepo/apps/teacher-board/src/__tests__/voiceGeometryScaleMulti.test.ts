@@ -407,3 +407,52 @@ describe('Nhóm 3 — Bộ giải tọa độ đúng tỉ lệ hình học pixel
     expect(c2.scene?.circles?.[0]?.r).toBeCloseTo(5, 3);
   });
 });
+
+
+describe('Nhóm 4 — Đơn vị độ dài lớn (dam, hm, km / cây số) & đúng tỉ lệ pixel thật', () => {
+  it('4.01: Cho tam giác ABC có AB = 5 km, AC = 500 m → tỉ lệ pixel AC/AB = 0.1 và đơn vị hiển thị km', () => {
+    const r = parseGeometryProblem('Cho tam giác ABC có AB = 5 km, AC = 500 m');
+    expect(r.scene).not.toBeNull();
+    const dAB = distPx(r.scene!, 'A', 'B');
+    const dAC = distPx(r.scene!, 'A', 'C');
+    expect(dAC / dAB).toBeCloseTo(0.1, 2);
+    const mAB = r.scene!.measures?.find((m) => m.pts.includes('A') && m.pts.includes('B'));
+    expect(mAB?.unit).toBe('km');
+    expect(mAB?.valueCm).toBe(500000);
+  });
+
+  it('4.02: Hỗ trợ phát âm tiếng Việt "ki lô mét", "cây số", "héc tô mét", "đề ca mét"', () => {
+    const r1 = parseGeometryProblem('Cho tam giác ABC có AB dài 2 ki lô mét, AC dài 10 héc tô mét');
+    expect(r1.scene).not.toBeNull();
+    expect(distPx(r1.scene!, 'A', 'C') / distPx(r1.scene!, 'A', 'B')).toBeCloseTo(0.5, 2);
+
+    const r2 = parseGeometryProblem('Cho hình chữ nhật ABCD có AB dài 3 cây số, BC dài 150 đề ca mét');
+    expect(r2.scene).not.toBeNull();
+    expect(distPx(r2.scene!, 'B', 'C') / distPx(r2.scene!, 'A', 'B')).toBeCloseTo(0.5, 2);
+  });
+
+  it('4.03: "nửa ki lô mét" & "2 km rưỡi" và ghi đè nối tiếp km → hm → dam', () => {
+    const s1 = applyVoiceGeometryStep([], 'Cho tam giác ABC có AB dài 2 km rưỡi, AC dài nửa ki lô mét');
+    expect(s1.handled).toBe(true);
+    expect(distPx(s1.figures[0].scene, 'A', 'C') / distPx(s1.figures[0].scene, 'A', 'B')).toBeCloseTo(0.2, 2);
+
+    const s2 = applyVoiceGeometryStep(s1.figures, 'đổi AC thành 500 m');
+    expect(s2.handled).toBe(true);
+    expect(distPx(s2.figures[0].scene, 'A', 'C') / distPx(s2.figures[0].scene, 'A', 'B')).toBeCloseTo(0.2, 2);
+
+    const s3 = applyVoiceGeometryStep(s2.figures, 'AC bằng 10 hm');
+    expect(s3.handled).toBe(true);
+    expect(distPx(s3.figures[0].scene, 'A', 'C') / distPx(s3.figures[0].scene, 'A', 'B')).toBeCloseTo(0.4, 2);
+  });
+
+  it('4.04: Đường tròn (O; 2 km) & tam giác 3 cạnh hỗn hợp 300 m, 4 hm, 0,5 km vuông tại A', () => {
+    const rc = parseGeometryProblem('Cho đường tròn (O; 2 km)');
+    expect(rc.scene).not.toBeNull();
+    expect(rc.scene!.circles?.[0].r).toBeCloseTo(200000, 1);
+
+    const rt = parseGeometryProblem('Cho tam giác ABC có AB = 300 m, AC = 4 hm, BC = 0,5 km');
+    expect(rt.scene).not.toBeNull();
+    expect(distPx(rt.scene!, 'A', 'C') / distPx(rt.scene!, 'A', 'B')).toBeCloseTo(4 / 3, 2);
+    expect(distPx(rt.scene!, 'B', 'C') / distPx(rt.scene!, 'A', 'B')).toBeCloseTo(5 / 3, 2);
+  });
+});
